@@ -1,44 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'core/network/api_client.dart';
-import 'features/products/data/repositories/product_repository.dart';
-import 'features/products/presentation/cubit/product_cubit.dart';
-import 'features/products/presentation/pages/product_page.dart';
+import 'core/routing/app_router.dart';
+import 'features/auth/presentation/cubit/auth_cubit.dart';
+
+import 'package:go_router/go_router.dart';
 
 void main() {
-  runApp(
-    MultiRepositoryProvider(
-      providers: [
-        // 1. ساخت ApiClient
-        RepositoryProvider<ApiClient>(create: (context) => ApiClient()),
+  final authCubit = AuthCubit();
 
-        // 2. ساخت ProductRepository
-        RepositoryProvider<ProductRepository>(
-          create: (context) {
-            return ProductRepository(context.read<ApiClient>());
-          },
-        ),
-      ],
-      child: const MyApp(),
-    ),
-  );
+  final appRouter = createAppRouter(authCubit);
+
+  runApp(MyApp(authCubit: authCubit, appRouter: appRouter));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final GoRouter appRouter;
+  final AuthCubit authCubit;
 
+  const MyApp({super.key, required this.authCubit, required this.appRouter});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-
-      home: BlocProvider<ProductCubit>(
-        create: (context) {
-          return ProductCubit(context.read<ProductRepository>());
-        },
-        child: const ProductPage(),
-      ),
+    return BlocProvider.value(
+      value: authCubit,
+      child: MaterialApp.router(routerConfig: appRouter),
     );
   }
 }
