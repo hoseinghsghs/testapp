@@ -2,14 +2,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'auth_state.dart';
 
-class AuthCubit extends Cubit<AuthStatus> {
-  AuthCubit() : super(AuthStatus.initial);
+class AuthCubit extends Cubit<AuthState> {
+  AuthCubit() : super(const AuthState());
 
-  void login() {
-    emit(AuthStatus.authenticated);
+  Future<void> login() async {
+    emit(const AuthState(status: AuthStatus.loading));
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    emit(const AuthState(status: AuthStatus.authenticated));
   }
 
   void logout() {
-    emit(AuthStatus.unauthenticated);
+    emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 }
