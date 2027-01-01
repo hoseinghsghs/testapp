@@ -127,7 +127,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             const SizedBox(height: 12),
             if (order.paymentStatus != 'paid' && order.status != 'cancelled')
               FilledButton.icon(onPressed: () => context.push('/payment/${order.id}'), icon: const Icon(Icons.payment), label: const Text('ادامه پرداخت')),
-            if (order.canCancel) OutlinedButton(
+            if (order.status == 'delivered')\n              OutlinedButton.icon(\n                onPressed: () => context.push('/orders/${order.id}/return'),\n                icon: const Icon(Icons.assignment_return),\n                label: const Text('درخواست مرجوعی کالا'),\n              ),\n            if (order.canCancel) OutlinedButton(
               onPressed: _cancelling ? null : _cancel,
               child: _cancelling ? const CircularProgressIndicator() : const Text('لغو سفارش')),
           ]);
