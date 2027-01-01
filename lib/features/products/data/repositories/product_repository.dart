@@ -36,7 +36,39 @@ class ProductRepository {
     final response = await apiClient.get('/products/$id');
     final body = Map<String, dynamic>.from(response.data as Map);
     final rawProduct = body['data'] is Map ? body['data'] : body;
-    return Product.fromJson(Map<String, dynamic>.from(rawProduct as Map));
+    return Product.fromJson(_resolveProductImages(
+      Map<String, dynamic>.from(rawProduct as Map),
+    ));
+  }
+
+  Map<String, dynamic> _resolveProductImages(
+    Map<String, dynamic> product,
+  ) {
+    final resolved = Map<String, dynamic>.from(product);
+    resolved['images'] = _resolveImageList(product['images']);
+
+    final variants = product['variants'];
+    if (variants is List) {
+      resolved['variants'] = variants.map((item) {
+        final variant = Map<String, dynamic>.from(item as Map);
+        variant['images'] = _resolveImageList(variant['images']);
+        return variant;
+      }).toList();
+    }
+
+    return resolved;
+  }
+
+  List<Map<String, dynamic>> _resolveImageList(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw.map((item) {
+      final image = Map<String, dynamic>.from(item as Map);
+      final url = image['url']?.toString();
+      if (url != null && url.isNotEmpty) {
+        image['url'] = apiClient.resolveMediaUrl(url);
+      }
+      return image;
+    }).toList();
   }
 
   Future<ProductPageResult> getProducts({
@@ -75,7 +107,9 @@ class ProductRepository {
         : <String, dynamic>{};
 
     final products = rows
-        .map((item) => Product.fromJson(Map<String, dynamic>.from(item as Map)))
+        .map((item) => Product.fromJson(_resolveProductImages(
+              Map<String, dynamic>.from(item as Map),
+            )))
         .toList();
 
     return ProductPageResult(
