@@ -9,6 +9,7 @@ import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../data/models/product.dart';
+import '../../data/models/product_category.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 
@@ -44,6 +45,7 @@ class _ProductPageState extends State<ProductPage> {
   String _searchQuery = '';
   _StockFilter _stockFilter = _StockFilter.all;
   _ProductSort _sort = _ProductSort.latest;
+  int? _selectedCategoryId;
 
   bool? get _inStockParameter {
     switch (_stockFilter) {
@@ -61,6 +63,7 @@ class _ProductPageState extends State<ProductPage> {
     super.initState();
     _scrollController.addListener(_onScroll);
     _fetchProducts();
+    context.read<ProductCubit>().fetchCategories();
   }
 
   @override
@@ -86,6 +89,7 @@ class _ProductPageState extends State<ProductPage> {
           search: _searchQuery.trim(),
           sort: _sort.apiValue,
           inStock: _inStockParameter,
+          categoryId: _selectedCategoryId,
         );
   }
 
@@ -107,6 +111,11 @@ class _ProductPageState extends State<ProductPage> {
     _fetchProducts();
   }
 
+  void _changeCategory(int? categoryId) {
+    setState(() => _selectedCategoryId = categoryId);
+    _fetchProducts();
+  }
+
   void _clearFilters() {
     _searchDebounce?.cancel();
     _searchController.clear();
@@ -114,6 +123,7 @@ class _ProductPageState extends State<ProductPage> {
       _searchQuery = '';
       _stockFilter = _StockFilter.all;
       _sort = _ProductSort.latest;
+      _selectedCategoryId = null;
     });
     _fetchProducts();
   }
@@ -235,7 +245,46 @@ class _ProductPageState extends State<ProductPage> {
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        if (state.categories.isNotEmpty) ...[
+                          Text(
+                            'دسته‌بندی‌ها',
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _FilterChip(
+                                  label: 'همه',
+                                  selected: _selectedCategoryId == null,
+                                  onSelected: () => _changeCategory(null),
+                                ),
+                                ...state.categories
+                                    .expand((category) => [
+                                          category,
+                                          ...category.children,
+                                        ])
+                                    .map(
+                                      (category) => Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(start: 8),
+                                        child: _FilterChip(
+                                          label: category.name,
+                                          selected:
+                                              _selectedCategoryId == category.id,
+                                          onSelected: () =>
+                                              _changeCategory(category.id),
+                                        ),
+                                      ),
+                                    ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
