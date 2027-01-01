@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../core/utils/persian_format.dart';
 import '../../../../core/network/api_client.dart';
 import '../../data/models/customer_order.dart';
 import '../../data/models/customer_return.dart';
@@ -72,10 +74,10 @@ class _ReturnRequestPageState extends State<ReturnRequestPage> {
               final current = _quantities[item.id] ?? 0;
               return Card(child: ListTile(
                 title: Text(item.productName),
-                subtitle: Text('${item.variantName} • تعداد خرید: ${item.quantity}'),
+                subtitle: Text('${item.variantName} • تعداد خرید: ${PersianFormat.number(item.quantity)}'),
                 trailing: SizedBox(width: 125, child: Row(children: [
                   IconButton(onPressed: current <= 0 ? null : () => setState(() => _quantities[item.id] = current - 1), icon: const Icon(Icons.remove_circle_outline)),
-                  Text('$current'),
+                  Text(PersianFormat.number(current)),
                   IconButton(onPressed: current >= item.quantity ? null : () => setState(() => _quantities[item.id] = current + 1), icon: const Icon(Icons.add_circle_outline)),
                 ])),
               ));
@@ -133,11 +135,11 @@ class _ReturnDetailsPageState extends State<ReturnDetailsPage> {
           final request = snapshot.data!;
           return ListView(padding: const EdgeInsets.all(16), children: [
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('درخواست مرجوعی ${request.id}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              Text('درخواست مرجوعی ${PersianFormat.number(request.id)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               const SizedBox(height: 8),
               Text('وضعیت: ${_status(request.status)}'),
               Text('وضعیت بازپرداخت: ${_refund(request.refundStatus)}'),
-              Text('مبلغ برآوردی بازپرداخت: ${request.refundAmount} تومان'),
+              Text('مبلغ برآوردی بازپرداخت: ${PersianFormat.toman(request.refundAmount)}'),
               const Divider(),
               Text('دلیل: ${request.reason}'),
               if ((request.adminNote ?? '').isNotEmpty) Text('توضیح فروشگاه: ${request.adminNote}'),
@@ -146,8 +148,8 @@ class _ReturnDetailsPageState extends State<ReturnDetailsPage> {
             const SizedBox(height: 12),
             ...request.items.map((item) => Card(child: ListTile(
               title: Text(item.productName ?? 'کالای سفارش'),
-              subtitle: Text('${item.variantName ?? ''} • تعداد: ${item.quantity}'),
-              trailing: Text('${item.refundAmount} تومان'),
+              subtitle: Text('${item.variantName ?? ''} • تعداد: ${PersianFormat.number(item.quantity)}'),
+              trailing: Text(PersianFormat.toman(item.refundAmount)),
             ))),
           ]);
         },
