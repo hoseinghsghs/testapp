@@ -16,6 +16,7 @@ dependencies:
   go_router: ^18.1.4
   flutter_secure_storage: ^9.2.4
   webview_flutter: ^4.10.0
+  shamsi_date: ^1.1.1
 
 dev_dependencies:
   flutter_test:

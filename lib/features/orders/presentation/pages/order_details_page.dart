@@ -156,11 +156,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                           const SizedBox(height: 10),
                           _row('وضعیت سفارش', _orderStatus(order.status)),
                           _row('وضعیت پرداخت', _paymentStatus(order.paymentStatus)),
-                          if (order.createdAt != null)
-                            _row(
-                              'تاریخ ثبت',
-                              '${order.createdAt!.year}/${order.createdAt!.month.toString().padLeft(2, '0')}/${order.createdAt!.day.toString().padLeft(2, '0')}',
-                            ),
+                          _row('تاریخ ثبت', PersianFormat.date(order.createdAt)),
                           _row('روش ارسال', order.shippingMethod ?? ''),
                           _row('کد رهگیری', order.trackingCode ?? ''),
                         ],

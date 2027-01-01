@@ -1,3 +1,5 @@
+import 'package:shamsi_date/shamsi_date.dart';
+
 class PersianFormat {
   PersianFormat._();
 
@@ -18,4 +20,16 @@ class PersianFormat {
   }
 
   static String toman(num value) => '${number(value)} تومان';
+
+  // زمان UTC سرور را به ساعت رسمی ایران تبدیل می‌کند.
+  static String date(DateTime? value) {
+    if (value == null) return 'ثبت نشده';
+    final iranTime = value.toUtc().add(const Duration(hours: 3, minutes: 30));
+    final jalali = Jalali.fromDateTime(iranTime);
+    final formatted = '${jalali.formatter.yyyy}/${jalali.formatter.mm}/${jalali.formatter.dd}';
+    return formatted.replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (match) => _digits[int.parse(match[0]!)],
+    );
+  }
 }
