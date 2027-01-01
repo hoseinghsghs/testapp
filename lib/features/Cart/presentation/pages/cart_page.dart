@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/utils/persian_format.dart';
-
 import '../cubit/cart_cubit.dart';
 import '../cubit/cart_state.dart';
 
@@ -34,7 +32,7 @@ class CartPage extends StatelessWidget {
                         child: ListTile(
                           title: Text(item.product.name),
                           subtitle: Text(
-                            '${item.variant.name} • ${PersianFormat.toman(item.variant.price)} × ${PersianFormat.number(item.quantity)} = ${PersianFormat.toman(item.totalPrice)}',
+                            '${item.variant.name} • ${item.variant.price} تومان × ${item.quantity} = ${item.totalPrice} تومان',
                           ),
                           isThreeLine: true,
                           trailing: Wrap(
@@ -44,7 +42,7 @@ class CartPage extends StatelessWidget {
                                 icon: const Icon(Icons.remove),
                                 onPressed: () => context.read<CartCubit>().decreaseQuantity(variantId),
                               ),
-                              Text(PersianFormat.number(item.quantity)),
+                              Text('${item.quantity}'),
                               IconButton(
                                 icon: const Icon(Icons.add),
                                 onPressed: () => context.read<CartCubit>().increaseQuantity(variantId),
@@ -67,7 +65,7 @@ class CartPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('مجموع: ${PersianFormat.toman(state.totalPrice)}',
+                        Text('مجموع: ${state.totalPrice} تومان',
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 12),
                         FilledButton(

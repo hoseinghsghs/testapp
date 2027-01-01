@@ -1,10 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
 import '../../../../core/network/api_client.dart';
-import '../../../../core/utils/persian_format.dart';
 import '../../../account/data/repositories/customer_account_repository.dart';
 
 class PaymentPage extends StatefulWidget {
@@ -19,7 +19,8 @@ class _PaymentPageState extends State<PaymentPage> {
   late final WebViewController _webController;
   Timer? _pollTimer;
   String _message = 'در حال آماده‌سازی درگاه پرداخت...';
-  bool _loading = true, _paid = false, _failed = false, _checking = false;
+  bool _loading = true;
+  bool _paid = false;
   int _checks = 0;
 
   @override
@@ -41,7 +42,7 @@ class _PaymentPageState extends State<PaymentPage> {
           if (mounted) setState(() => _message = 'در حال ارتباط با بانک...');
         },
         onWebResourceError: (_) {
-          if (mounted) setState(() => _message = 'ارتباط با درگاه دچار مشکل شد. نتیجه پرداخت را از سرور بررسی کنید.');
+          if (mounted) setState(() => _message = 'ارتباط با درگاه دچار مشکل شد. وضعیت پرداخت را بررسی کنید.');
         },
       ));
     _startPayment();
@@ -54,75 +55,67 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 
   Future<void> _startPayment() async {
-    if (_loading && _checks > 0) return;
-    setState(() { _loading = true; _failed = false; _message = 'در حال ایجاد درخواست پرداخت...'; });
-    _pollTimer?.cancel();
     try {
-      final key = 'flutter-payment-${widget.orderId}-${DateTime.now().microsecondsSinceEpoch}';
-      final html = await _repository.initiatePayment(widget.orderId, key);
+      final html = await _repository.initiatePayment(
+        widget.orderId,
+        'flutter-payment-${widget.orderId}-${DateTime.now().microsecondsSinceEpoch}',
+      );
       await _webController.loadHtmlString(html);
-      if (!mounted) return;
-      setState(() { _loading = false; _message = 'پرداخت را در صفحه بانک تکمیل کنید. پس از بازگشت، نتیجه از سرور بررسی می‌شود.'; });
-      _checks = 0;
+      if (mounted) setState(() { _loading = false; _message = 'در صورت نمایش صفحه بانک، پرداخت را تکمیل کنید.'; });
       _startPolling();
-    } catch (_) {
-      if (mounted) setState(() { _loading = false; _failed = true; _message = 'شروع پرداخت ممکن نشد. اتصال را بررسی و دوباره تلاش کنید.'; });
+    } catch (error) {
+      if (mounted) setState(() { _loading = false; _message = 'شروع پرداخت ناموفق بود: $error'; });
     }
   }
 
   void _startPolling() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _checkPayment());
+    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) => _checkPayment());
   }
 
   Future<void> _checkPayment() async {
-    if (_paid || _checking || !mounted) return;
-    if (_checks >= 60) {
-      _pollTimer?.cancel();
-      setState(() => _message = 'هنوز نتیجه قطعی دریافت نشده است. می‌توانید دوباره وضعیت را بررسی کنید.');
-      return;
-    }
-    _checking = true;
+    if (_paid || !mounted || _checks >= 30) return;
     _checks++;
     try {
       final status = await _repository.getPaymentStatus(widget.orderId);
       final payment = status['payment_status']?.toString();
       if (payment == 'paid') {
         _pollTimer?.cancel();
-        if (mounted) setState(() { _paid = true; _failed = false; _message = 'پرداخت با موفقیت تأیید شد.'; });
+        if (mounted) setState(() { _paid = true; _message = 'پرداخت با موفقیت تأیید شد.'; });
       } else if (payment == 'failed') {
         _pollTimer?.cancel();
-        if (mounted) setState(() { _failed = true; _message = 'پرداخت ناموفق بود. در صورت تمایل دوباره تلاش کنید.'; });
+        if (mounted) setState(() => _message = 'پرداخت ناموفق بود. می‌توانید دوباره تلاش کنید.');
       } else if (mounted) {
         setState(() => _message = 'وضعیت پرداخت: در انتظار تأیید بانک');
       }
     } catch (_) {
-      if (mounted) setState(() => _message = 'دریافت وضعیت پرداخت با مشکل مواجه شد؛ هنوز نتیجه قطعی نداریم.');
-    } finally {
-      _checking = false;
+      if (mounted) setState(() => _message = 'هنوز نتوانستیم وضعیت پرداخت را دریافت کنیم.');
     }
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('پرداخت سفارش')),
-      body: Column(children: [
-        if (_loading) const LinearProgressIndicator(),
-        Padding(padding: const EdgeInsets.all(16), child: Column(children: [
-          Text(_message, textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          Text('شماره سفارش: ${PersianFormat.number(widget.orderId)}'),
-          if (_paid) const Icon(Icons.check_circle, color: Colors.green, size: 44),
-          if (!_paid) Wrap(alignment: WrapAlignment.center, children: [
-            TextButton(onPressed: _checkPayment, child: const Text('بررسی وضعیت پرداخت')),
-            if (_failed) TextButton(onPressed: _startPayment, child: const Text('تلاش مجدد برای پرداخت')),
-          ]),
-          if (_paid) FilledButton(onPressed: () => context.go('/orders/${widget.orderId}'), child: const Text('مشاهده سفارش')),
-        ])),
-        Expanded(child: WebViewWidget(controller: _webController)),
-      ]),
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('پرداخت سفارش')),
+        body: Column(
+          children: [
+            if (_loading) const LinearProgressIndicator(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                Text(_message, textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text('شماره سفارش: ${widget.orderId}'),
+                if (_paid) const Icon(Icons.check_circle, color: Colors.green, size: 42),
+                if (!_paid) TextButton(onPressed: _checkPayment, child: const Text('بررسی دوباره وضعیت پرداخت')),
+              ]),
+            ),
+            Expanded(child: WebViewWidget(controller: _webController)),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/api_client.dart';
-import '../../../../core/utils/persian_format.dart';
 import '../../../account/data/models/customer_address.dart';
 import '../../../account/data/repositories/customer_account_repository.dart';
 import '../cubit/cart_cubit.dart';
@@ -21,7 +20,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
   int? _selectedAddressId;
   bool _submitting = false;
   String? _error;
-  String? _checkoutIdempotencyKey;
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -130,18 +128,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (cart.isEmpty) return;
     setState(() { _submitting = true; _error = null; });
     try {
-      _checkoutIdempotencyKey ??= 'flutter-checkout-${DateTime.now().microsecondsSinceEpoch}';
       final order = await _repository.checkout(
         addressId: _selectedAddressId!,
         items: cart.items.map((item) => {
           'variant_id': item.variant.id,
           'quantity': item.quantity,
         }).toList(),
-        idempotencyKey: _checkoutIdempotencyKey!,
+        idempotencyKey: 'flutter-checkout-${DateTime.now().microsecondsSinceEpoch}',
       );
       if (!mounted) return;
       context.read<CartCubit>().clearCart();
-      _checkoutIdempotencyKey = null;
       context.go('/payment/${order.id}');
     } catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
@@ -200,12 +196,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ...cart.items.map((item) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(item.product.name),
-                    subtitle: Text('${item.variant.name} × ${PersianFormat.number(item.quantity)}'),
-                    trailing: Text(PersianFormat.toman(item.totalPrice)),
+                    subtitle: Text('${item.variant.name} × ${item.quantity}'),
+                    trailing: Text('${item.totalPrice} تومان'),
                   )),
                   ListTile(
                     title: const Text('جمع کل'),
-                    trailing: Text(PersianFormat.toman(cart.totalPrice), style: const TextStyle(fontWeight: FontWeight.bold)),
+                    trailing: Text('${cart.totalPrice} تومان', style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                   if (_error != null) Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),

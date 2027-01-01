@@ -1,18 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
   static const _tokenKey = 'customer_access_token';
-  static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
-
-  static String get _defaultBaseUrl {
-    if (kIsWeb) return 'http://127.0.0.1:8000/api';
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    return 'http://127.0.0.1:8000/api';
-  }
   final FlutterSecureStorage _secureStorage;
   late final Dio dio;
 
@@ -20,9 +10,10 @@ class ApiClient {
       : _secureStorage = secureStorage ?? const FlutterSecureStorage() {
     dio = Dio(
       BaseOptions(
-        baseUrl: _configuredBaseUrl.isNotEmpty
-            ? _configuredBaseUrl
-            : _defaultBaseUrl,
+        baseUrl: const String.fromEnvironment(
+          'API_BASE_URL',
+          defaultValue: 'http://127.0.0.1:8000/api',
+        ),
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
         sendTimeout: const Duration(seconds: 10),
@@ -44,21 +35,6 @@ class ApiClient {
         },
       ),
     );
-  }
-
-  String resolveMediaUrl(String value) {
-    final uri = Uri.tryParse(value);
-    if (uri == null) return value;
-
-    final isLocalHost = uri.host == '127.0.0.1' ||
-        uri.host == 'localhost' ||
-        uri.host == '0.0.0.0';
-    if (uri.hasScheme && !isLocalHost) return value;
-
-    final path = uri.path.startsWith('/') ? uri.path : '/${uri.path}';
-    return Uri.parse(dio.options.baseUrl)
-        .replace(path: path, query: uri.hasQuery ? uri.query : null)
-        .toString();
   }
 
   Future<String?> readToken() => _secureStorage.read(key: _tokenKey);

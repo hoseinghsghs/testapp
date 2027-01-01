@@ -1,59 +1,17 @@
-# فروشگاه Flutter
+# testapp
 
-اپلیکیشن مشتریان فروشگاه؛ متصل به API لاراول و با رابط فارسی و راست‌چین.
+A new Flutter project.
 
-## پیش‌نیازها
+## Getting Started
 
-- Flutter و Dart مطابق نسخه تعریف‌شده در `pubspec.yaml`
-- اجرای API لاراول روی پورت ۸۰۰۰
-- فعال بودن دیتابیس و تنظیمات محیطی بک‌اند
+This project is a starting point for a Flutter application.
 
-## راه‌اندازی
+A few resources to get you started if this is your first Flutter project:
 
-```bash
-flutter pub get
-flutter run
-```
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
 
-## آدرس API
-
-آدرس پیش‌فرض بر اساس محیط اجرا انتخاب می‌شود:
-
-- شبیه‌ساز Android: `http://10.0.2.2:8000/api`
-- مرورگر و سیستم دسکتاپ: `http://127.0.0.1:8000/api`
-- گوشی واقعی: آدرس IP رایانه در شبکه محلی را به برنامه بدهید.
-
-نمونه اجرای برنامه روی گوشی واقعی:
-
-```bash
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
-```
-
-به‌جای `192.168.1.10`، IP رایانه‌ای را قرار دهید که Laravel روی آن اجرا می‌شود. در این حالت سرور توسعه لاراول باید روی همه رابط‌های شبکه در دسترس باشد:
-
-```bash
-php artisan serve --host=0.0.0.0 --port=8000
-```
-
-برای انتشار نهایی، آدرس API باید دامنه واقعی و HTTPS باشد.
-
-## ساختار پروژه
-
-- `core/network`: ارتباط HTTP، توکن و تنظیمات API
-- `core/routing`: مسیرها و هدایت صفحات
-- `core/theme`: تم روشن و تاریک و فونت فارسی
-- `core/utils`: ابزارهای مشترک مانند قالب‌بندی اعداد و تاریخ
-- `features/auth`: ورود و احراز هویت مشتری
-- `features/products`: فهرست، جست‌وجو، دسته‌بندی و جزئیات محصولات
-- `features/Cart`: سبد خرید و ثبت سفارش
-- `features/orders`: سفارش‌ها، پرداخت و درخواست مرجوعی
-- `features/account`: حساب کاربری و نشانی‌ها
-
-مدیریت وضعیت با Cubit و جداسازی درخواست‌های API در Repository انجام می‌شود.
-
-## بررسی کیفیت کد
-
-```bash
-flutter analyze
-flutter test
-```
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.

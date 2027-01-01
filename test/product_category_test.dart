@@ -19,3 +19,27 @@ void main() {
     expect(category.children.first.slug, 'smartphones');
   });
 }
+
+  test('flattens categories at every nesting level', () {
+    final categories = [
+      ProductCategory.fromJson({
+        'id': 1,
+        'name': 'دیجیتال',
+        'slug': 'digital',
+        'children': [
+          {
+            'id': 2,
+            'name': 'موبایل',
+            'slug': 'mobile',
+            'children': [
+              {'id': 3, 'name': 'هوشمند', 'slug': 'smart'},
+            ],
+          },
+        ],
+      }),
+    ];
+
+    final flattened = flattenProductCategories(categories);
+
+    expect(flattened.map((item) => item.id), [1, 2, 3]);
+  });
