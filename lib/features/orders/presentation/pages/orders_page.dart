@@ -128,15 +128,17 @@ class _OrdersPageState extends State<OrdersPage> {
                           vertical: 8,
                         ),
                         title: Text(
-                          'سفارش ${order.orderNumber}',
+                          'سفارش ${PersianFormat.number(order.id)}',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            '${_status(order.status)} • ${_status(order.paymentStatus)}',
+                            '${_status(order.status)} • ${_status(order.paymentStatus)}\n'
+                            'تاریخ ثبت: ${PersianFormat.date(order.createdAt)}',
                           ),
                         ),
+                        isThreeLine: true,
                         trailing: Text(
                           PersianFormat.toman(order.total),
                           style: Theme.of(context).textTheme.labelLarge?.copyWith(
