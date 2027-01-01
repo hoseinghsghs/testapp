@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/network/api_client.dart';
 import 'core/routing/app_router.dart';
+import 'core/theme/app_theme.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/Cart/presentation/cubit/cart_cubit.dart';
@@ -55,6 +56,15 @@ class MyApp extends StatelessWidget {
         ],
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
+          locale: const Locale('fa', 'IR'),
+          supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
+          builder: (context, child) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          ),
           routerConfig: appRouter,
         ),
       ),

@@ -24,11 +24,8 @@ class _ProductPageState extends State<ProductPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('فروشگاه من'),
+        title: const Text('فروشگاه من'),
         centerTitle: true,
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        elevation: 4,
         toolbarHeight: 65,
         actions: [
           IconButton(
