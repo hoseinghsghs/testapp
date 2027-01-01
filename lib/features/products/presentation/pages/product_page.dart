@@ -9,7 +9,6 @@ import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../data/models/product.dart';
-import '../../data/models/product_category.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 
@@ -102,16 +101,19 @@ class _ProductPageState extends State<ProductPage> {
   }
 
   void _changeStockFilter(_StockFilter filter) {
+    _searchDebounce?.cancel();
     setState(() => _stockFilter = filter);
     _fetchProducts();
   }
 
   void _changeSort(_ProductSort sort) {
+    _searchDebounce?.cancel();
     setState(() => _sort = sort);
     _fetchProducts();
   }
 
   void _changeCategory(int? categoryId) {
+    _searchDebounce?.cancel();
     setState(() => _selectedCategoryId = categoryId);
     _fetchProducts();
   }
