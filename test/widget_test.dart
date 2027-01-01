@@ -3,7 +3,7 @@ import 'package:testapp/features/products/data/models/product.dart';
 
 void main() {
   group('Product.fromJson', () {
-    test('maps all fields from API JSON', () {
+    test('maps legacy API fields for backwards compatibility', () {
       final product = Product.fromJson({
         'id': 12,
         'name': 'Test Product',
@@ -19,6 +19,26 @@ void main() {
       expect(product.price, 250000);
       expect(product.stock, 8);
       expect(product.isActive, isTrue);
+      expect(product.defaultVariant, isNull);
+    });
+
+    test('prefers variant prices and stock when variants are available', () {
+      final product = Product.fromJson({
+        'id': 14,
+        'name': 'Variant Product',
+        'slug': 'variant-product',
+        'price': 100,
+        'stock': 2,
+        'is_active': true,
+        'variants': [
+          {'id': 31, 'name': 'آبی', 'price': 250000, 'available_quantity': 5},
+          {'id': 32, 'name': 'قرمز', 'price': 270000, 'available_quantity': 3},
+        ],
+      });
+
+      expect(product.price, 250000);
+      expect(product.stock, 8);
+      expect(product.defaultVariant?.id, 31);
     });
 
     test('maps an inactive product', () {
