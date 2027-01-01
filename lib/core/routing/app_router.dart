@@ -4,7 +4,9 @@ import '../../features/products/presentation/pages/product_details_page.dart';
 import '../../features/Cart/presentation/pages/cart_page.dart';
 import '../../features/Cart/presentation/pages/checkout_page.dart';
 import '../../features/orders/presentation/pages/payment_page.dart';
-import '../../features/orders/presentation/pages/order_details_page.dart';\nimport '../../features/orders/presentation/pages/return_request_page.dart';
+import '../../features/orders/presentation/pages/order_details_page.dart';
+import '../../features/orders/presentation/pages/return_request_page.dart';
+import '../../features/orders/presentation/pages/returns_page.dart';
 import 'auth_refresh_notifier.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../features/auth/presentation/cubit/auth_state.dart';
@@ -34,7 +36,10 @@ GoRouter createAppRouter(AuthCubit authCubit) {
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/register', redirect: (context, state) => '/login'),
       GoRoute(path: '/orders', builder: (context, state) => const OrdersPage()),
-      GoRoute(path: '/orders/:orderId', builder: (context, state) => OrderDetailsPage(orderId: int.parse(state.pathParameters['orderId']!))),\n      GoRoute(path: '/returns', builder: (context, state) => const ReturnsPage()),\n      GoRoute(path: '/orders/:orderId/return', builder: (context, state) => ReturnRequestPage(orderId: int.parse(state.pathParameters['orderId']!))),\n      GoRoute(path: '/returns/:returnId', builder: (context, state) => ReturnDetailsPage(returnId: int.parse(state.pathParameters['returnId']!))),
+      GoRoute(path: '/orders/:orderId', builder: (context, state) => OrderDetailsPage(orderId: int.parse(state.pathParameters['orderId']!))),
+      GoRoute(path: '/returns', builder: (context, state) => const ReturnsPage()),
+      GoRoute(path: '/orders/:orderId/return', builder: (context, state) => ReturnRequestPage(orderId: int.parse(state.pathParameters['orderId']!))),
+      GoRoute(path: '/returns/:returnId', builder: (context, state) => ReturnDetailsPage(returnId: int.parse(state.pathParameters['returnId']!))),
       GoRoute(path: '/details/:pid', builder: (context, state) => ProductDetailsPage(productid: int.parse(state.pathParameters['pid']!))),
     ],
   );

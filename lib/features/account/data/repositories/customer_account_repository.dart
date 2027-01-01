@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_client.dart';
-import '../../../orders/data/models/customer_order.dart';\nimport '../../../orders/data/models/customer_return.dart';
+import '../../../orders/data/models/customer_order.dart';
+import '../../../orders/data/models/customer_return.dart';
 import '../models/customer_address.dart';
 
 class CustomerAccountRepository {
@@ -51,7 +52,24 @@ class CustomerAccountRepository {
     return response.data as String;
   }
 
-  Future<List<CustomerReturn>> getReturns() async {\n    final response = await _api.get('/returns');\n    final payload = response.data['data'];\n    final rows = payload is Map ? (payload['data'] as List? ?? const []) : (payload as List? ?? const []);\n    return rows.map((row) => CustomerReturn.fromJson(Map<String, dynamic>.from(row as Map))).toList();\n  }\n\n  Future<CustomerReturn> requestReturn(int orderId, {required String reason, required List<Map<String, int>> items}) async {\n    final response = await _api.post('/orders/$orderId/returns', data: {'reason': reason, 'items': items});\n    return CustomerReturn.fromJson(Map<String, dynamic>.from(response.data['data'] as Map));\n  }\n\n  Future<CustomerReturn> getReturn(int returnId) async {\n    final response = await _api.get('/returns/$returnId');\n    return CustomerReturn.fromJson(Map<String, dynamic>.from(response.data['data'] as Map));\n  }\n\n  Future<Map<String, dynamic>> getPaymentStatus(int orderId) async {
+  Future<List<CustomerReturn>> getReturns() async {
+    final response = await _api.get('/returns');
+    final payload = response.data['data'];
+    final rows = payload is Map ? (payload['data'] as List? ?? const []) : (payload as List? ?? const []);
+    return rows.map((row) => CustomerReturn.fromJson(Map<String, dynamic>.from(row as Map))).toList();
+  }
+
+  Future<CustomerReturn> requestReturn(int orderId, {required String reason, required List<Map<String, int>> items}) async {
+    final response = await _api.post('/orders/$orderId/returns', data: {'reason': reason, 'items': items});
+    return CustomerReturn.fromJson(Map<String, dynamic>.from(response.data['data'] as Map));
+  }
+
+  Future<CustomerReturn> getReturn(int returnId) async {
+    final response = await _api.get('/returns/$returnId');
+    return CustomerReturn.fromJson(Map<String, dynamic>.from(response.data['data'] as Map));
+  }
+
+  Future<Map<String, dynamic>> getPaymentStatus(int orderId) async {
     final response = await _api.get('/orders/$orderId/payment-status');
     return Map<String, dynamic>.from(response.data['data'] as Map);
   }

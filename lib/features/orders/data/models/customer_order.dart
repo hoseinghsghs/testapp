@@ -3,7 +3,8 @@ class CustomerOrderItem {
   final int id, unitPrice, quantity, lineTotal;
   const CustomerOrderItem({required this.id, required this.productName, required this.variantName, required this.unitPrice, required this.quantity, required this.lineTotal});
   factory CustomerOrderItem.fromJson(Map<String, dynamic> json) => CustomerOrderItem(
-    id: (json['id'] as num?)?.toInt() ?? 0,\n    productName: json['product_name']?.toString() ?? '',
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    productName: json['product_name']?.toString() ?? '',
     variantName: json['variant_name']?.toString() ?? '',
     unitPrice: (json['unit_price'] as num?)?.toInt() ?? 0,
     quantity: (json['quantity'] as num?)?.toInt() ?? 0,
