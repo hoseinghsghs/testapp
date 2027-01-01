@@ -11,11 +11,21 @@ class ProductCubit extends Cubit<ProductState> {
   String _sort = 'latest';
   bool? _inStock;
   int? _categoryId;
+  int? _brandId;
   int _requestSequence = 0;
 
   ProductCubit(this.repository) : super(const ProductState());
 
   Future<Product> getProductById(int id) => repository.getProductById(id);
+
+  Future<void> fetchBrands() async {
+    try {
+      final brands = await repository.getBrands();
+      if (!isClosed) emit(state.copyWith(brands: brands));
+    } catch (_) {
+      // خطای برندها نباید دریافت محصولات را متوقف کند.
+    }
+  }
 
   Future<void> fetchCategories() async {
     try {
@@ -31,11 +41,13 @@ class ProductCubit extends Cubit<ProductState> {
     String? sort,
     bool? inStock,
     int? categoryId,
+    int? brandId,
   }) async {
     _search = search ?? _search;
     _sort = sort ?? _sort;
     _inStock = inStock;
     _categoryId = categoryId;
+    _brandId = brandId;
     final requestId = ++_requestSequence;
 
     emit(
@@ -57,6 +69,7 @@ class ProductCubit extends Cubit<ProductState> {
         sort: _sort,
         inStock: _inStock,
         categoryId: _categoryId,
+        brandId: _brandId,
       );
 
       if (isClosed || requestId != _requestSequence) return;
