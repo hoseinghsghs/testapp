@@ -31,6 +31,8 @@ class Product {
   final String? description;
   final List<ProductVariant> variants;
   final bool isActive;
+  final int? _legacyPrice;
+  final int? _legacyStock;
 
   const Product({
     required this.id,
@@ -39,13 +41,17 @@ class Product {
     required this.variants,
     required this.isActive,
     this.description,
-  });
+    int? legacyPrice,
+    int? legacyStock,
+  }) : _legacyPrice = legacyPrice, _legacyStock = legacyStock;
 
   ProductVariant? get defaultVariant =>
       variants.isEmpty ? null : variants.first;
 
-  int get price => defaultVariant?.price ?? 0;
-  int get stock => variants.fold(0, (sum, variant) => sum + variant.availableQuantity);
+  int get price => defaultVariant?.price ?? _legacyPrice ?? 0;
+  int get stock => variants.isEmpty
+      ? (_legacyStock ?? 0)
+      : variants.fold(0, (sum, variant) => sum + variant.availableQuantity);
 
   factory Product.fromJson(Map<String, dynamic> json) {
     final rawVariants = json['variants'] as List? ?? const [];
@@ -55,6 +61,8 @@ class Product {
       slug: json['slug']?.toString() ?? '',
       description: json['description']?.toString(),
       isActive: json['is_active'] == true,
+      legacyPrice: (json['price'] as num?)?.toInt(),
+      legacyStock: (json['stock'] as num?)?.toInt(),
       variants: rawVariants
           .map((item) => ProductVariant.fromJson(
                 Map<String, dynamic>.from(item as Map),
