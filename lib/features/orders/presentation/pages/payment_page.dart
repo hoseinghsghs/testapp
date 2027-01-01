@@ -44,7 +44,7 @@ class _PaymentPageState extends State<PaymentPage> {
           if (mounted) setState(() => _message = 'ارتباط با درگاه دچار مشکل شد. نتیجه پرداخت را از سرور بررسی کنید.');
         },
       ));
-    _startPayment();
+    _preparePayment();
   }
 
   @override
@@ -53,12 +53,35 @@ class _PaymentPageState extends State<PaymentPage> {
     super.dispose();
   }
 
+  Future<void> _preparePayment() async {
+    try {
+      final status = await _repository.getPaymentStatus(widget.orderId);
+      if (status['payment_status']?.toString() == 'paid') {
+        await _repository.clearPaymentIdempotencyKey(widget.orderId);
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _paid = true;
+            _message = 'پرداخت قبلاً با موفقیت تأیید شده است.';
+          });
+        }
+        return;
+      }
+      if (status['payment_status']?.toString() == 'failed') {
+        await _repository.clearPaymentIdempotencyKey(widget.orderId);
+      }
+    } catch (_) {
+      // در صورت اختلال موقت، درخواست پرداخت با همان کلید ذخیره‌شده ادامه می‌یابد.
+    }
+    if (mounted) await _startPayment();
+  }
+
   Future<void> _startPayment() async {
     if (_loading && _checks > 0) return;
     setState(() { _loading = true; _failed = false; _message = 'در حال ایجاد درخواست پرداخت...'; });
     _pollTimer?.cancel();
     try {
-      final key = 'flutter-payment-${widget.orderId}-${DateTime.now().microsecondsSinceEpoch}';
+      final key = await _repository.paymentIdempotencyKey(widget.orderId);
       final html = await _repository.initiatePayment(widget.orderId, key);
       await _webController.loadHtmlString(html);
       if (!mounted) return;
@@ -88,9 +111,11 @@ class _PaymentPageState extends State<PaymentPage> {
       final status = await _repository.getPaymentStatus(widget.orderId);
       final payment = status['payment_status']?.toString();
       if (payment == 'paid') {
+        await _repository.clearPaymentIdempotencyKey(widget.orderId);
         _pollTimer?.cancel();
         if (mounted) setState(() { _paid = true; _failed = false; _message = 'پرداخت با موفقیت تأیید شد.'; });
       } else if (payment == 'failed') {
+        await _repository.clearPaymentIdempotencyKey(widget.orderId);
         _pollTimer?.cancel();
         if (mounted) setState(() { _failed = true; _message = 'پرداخت ناموفق بود. در صورت تمایل دوباره تلاش کنید.'; });
       } else if (mounted) {

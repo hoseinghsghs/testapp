@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/network/idempotency_key_store.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/api_response_parser.dart';
 import '../../../orders/data/models/customer_order.dart';
@@ -8,7 +10,28 @@ import '../models/customer_address.dart';
 
 class CustomerAccountRepository {
   final ApiClient _api;
-  CustomerAccountRepository(this._api);
+  final IdempotencyKeyStore _idempotencyKeys;
+
+  CustomerAccountRepository(
+    this._api, {
+    IdempotencyKeyStore? idempotencyKeys,
+  }) : _idempotencyKeys = idempotencyKeys ?? IdempotencyKeyStore();
+
+  Future<String> checkoutIdempotencyKey({
+    required int addressId,
+    required List<Map<String, int>> items,
+  }) {
+    return _idempotencyKeys.checkoutKey(addressId: addressId, items: items);
+  }
+
+  Future<void> clearCheckoutIdempotencyKey() =>
+      _idempotencyKeys.clearCheckoutKey();
+
+  Future<String> paymentIdempotencyKey(int orderId) =>
+      _idempotencyKeys.paymentKey(orderId);
+
+  Future<void> clearPaymentIdempotencyKey(int orderId) =>
+      _idempotencyKeys.clearPaymentKey(orderId);
 
   Future<List<CustomerAddress>> getAddresses() async {
     final response = await _api.get('/addresses');
