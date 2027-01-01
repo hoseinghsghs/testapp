@@ -18,6 +18,63 @@ class CartItem {
         variant: variant,
         quantity: quantity ?? this.quantity,
       );
+
+  Map<String, dynamic> toJson() => {
+        'product': {
+          'id': product.id,
+          'name': product.name,
+          'slug': product.slug,
+          'description': product.description,
+          'is_active': product.isActive,
+          'brand': product.brandName == null
+              ? null
+              : {'name': product.brandName},
+          'category': product.categoryName == null
+              ? null
+              : {'name': product.categoryName},
+          'images': product.images
+              .map((image) => {
+                    'url': image.url,
+                    'alt_text': image.altText,
+                    'is_primary': image.isPrimary,
+                  })
+              .toList(),
+          'variants': [
+            {
+              'id': variant.id,
+              'name': variant.name,
+              'price': variant.price,
+              'available_quantity': variant.availableQuantity,
+              'sku': variant.sku,
+              'images': variant.images
+                  .map((image) => {
+                        'url': image.url,
+                        'alt_text': image.altText,
+                        'is_primary': image.isPrimary,
+                      })
+                  .toList(),
+            },
+          ],
+        },
+        'variant_id': variant.id,
+        'quantity': quantity,
+      };
+
+  factory CartItem.fromJson(Map<String, dynamic> json) {
+    final product = Product.fromJson(
+      Map<String, dynamic>.from(json['product'] as Map),
+    );
+    final variantId = (json['variant_id'] as num).toInt();
+    final variant = product.variants.firstWhere(
+      (item) => item.id == variantId,
+    );
+
+    return CartItem(
+      product: product,
+      variant: variant,
+      quantity: (json['quantity'] as num).toInt(),
+    );
+  }
 }
 
 class CartState {
