@@ -96,7 +96,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             );
           }
 
-          if (product.variants.isEmpty) {
+          final currentProduct = product;
+          if (currentProduct.variants.isEmpty) {
             return const Center(
               child: Text('برای این محصول مدل قابل خریدی ثبت نشده است.'),
             );
@@ -104,12 +105,13 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
           final selected = product.variants.firstWhere(
             (variant) => variant.id == _selectedVariantId,
-            orElse: () => product!.variants.first,
+            orElse: () => currentProduct.variants.first,
           );
-          final images = _gallery(product, selected);
+          final images = _gallery(currentProduct, selected);
           final hasStock = selected.availableQuantity > 0;
-          final imageIndex =
-              images.isEmpty ? 0 : _selectedImageIndex.clamp(0, images.length - 1);
+          final imageIndex = images.isEmpty
+              ? 0
+              : _selectedImageIndex.clamp(0, images.length - 1).toInt();
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -131,15 +133,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
               ),
               const SizedBox(height: 22),
               Text(
-                product.name,
+                currentProduct.name,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              if (product.description?.isNotEmpty == true) ...[
+              if (currentProduct.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 10),
                 Text(
-                  product.description!,
+                  currentProduct.description!,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.8,
@@ -161,7 +163,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   prefixIcon: Icon(Icons.tune),
                   hintText: 'مدل موردنظر را انتخاب کنید',
                 ),
-                items: product.variants
+                items: currentProduct.variants
                     .map(
                       (variant) => DropdownMenuItem(
                         value: variant.id,
@@ -241,11 +243,11 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     : () {
                         context
                             .read<CartCubit>()
-                            .addToCart(product!, variant: selected);
+                            .addToCart(currentProduct, variant: selected);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              '«${product.name}» به سبد خرید اضافه شد',
+                              '«${currentProduct.name}» به سبد خرید اضافه شد',
                             ),
                             action: SnackBarAction(
                               label: 'مشاهده سبد',
