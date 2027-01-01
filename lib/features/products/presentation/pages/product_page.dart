@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../cart/presentation/cubit/cart_cubit.dart';
+import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 

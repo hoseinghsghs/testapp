@@ -1,27 +1,71 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
+  static const _tokenKey = 'customer_access_token';
+  final FlutterSecureStorage _secureStorage;
   late final Dio dio;
 
-  ApiClient() {
+  ApiClient({FlutterSecureStorage? secureStorage})
+      : _secureStorage = secureStorage ?? const FlutterSecureStorage() {
     dio = Dio(
       BaseOptions(
-        baseUrl: 'http://127.0.0.1:8000/api',
+        baseUrl: const String.fromEnvironment(
+          'API_BASE_URL',
+          defaultValue: 'http://127.0.0.1:8000/api',
+        ),
         connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
-        headers: {
+        receiveTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 10),
+        headers: const {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
         },
       ),
     );
+
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = await readToken();
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+      ),
+    );
   }
 
-  Future<Response> get(String path) async {
-    return await dio.get(path);
+  Future<String?> readToken() => _secureStorage.read(key: _tokenKey);
+
+  Future<void> saveToken(String token) =>
+      _secureStorage.write(key: _tokenKey, value: token);
+
+  Future<void> clearToken() => _secureStorage.delete(key: _tokenKey);
+
+  Future<Response<dynamic>> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) {
+    return dio.get(path, queryParameters: queryParameters);
   }
 
-  Future<Response> post(String path, {Map<String, dynamic>? data}) async {
-    return await dio.post(path, data: data);
+  Future<Response<dynamic>> post(
+    String path, {
+    Map<String, dynamic>? data,
+    Options? options,
+  }) {
+    return dio.post(path, data: data, options: options);
   }
+
+  Future<Response<dynamic>> put(String path, {Map<String, dynamic>? data}) {
+    return dio.put(path, data: data);
+  }
+
+  Future<Response<dynamic>> patch(String path, {Map<String, dynamic>? data}) {
+    return dio.patch(path, data: data);
+  }
+
+  Future<Response<dynamic>> delete(String path) => dio.delete(path);
 }
