@@ -6,29 +6,113 @@ import 'product_state.dart';
 class ProductCubit extends Cubit<ProductState> {
   final ProductRepository repository;
 
+  String _search = '';
+  String _sort = 'latest';
+  bool? _inStock;
+  int _requestSequence = 0;
+
   ProductCubit(this.repository) : super(const ProductState());
 
-  Future<void> fetchProducts() async {
-    if (state.status == ProductStatus.loading) return;
+  Future<void> fetchProducts({
+    String? search,
+    String? sort,
+    bool? inStock,
+  }) async {
+    _search = search ?? _search;
+    _sort = sort ?? _sort;
+    _inStock = inStock;
+    final requestId = ++_requestSequence;
 
     emit(
-      state.copyWith(status: ProductStatus.loading, clearErrorMessage: true),
+      state.copyWith(
+        status: ProductStatus.loading,
+        products: const [],
+        totalCount: 0,
+        currentPage: 1,
+        lastPage: 1,
+        isLoadingMore: false,
+        clearErrorMessage: true,
+      ),
     );
 
     try {
-      final products = await repository.getProducts();
+      final result = await repository.getProducts(
+        page: 1,
+        search: _search,
+        sort: _sort,
+        inStock: _inStock,
+      );
+
+      if (isClosed || requestId != _requestSequence) return;
 
       emit(
         state.copyWith(
           status: ProductStatus.success,
-          products: products,
-          totalCount: products.length,
+          products: result.products,
+          totalCount: result.totalCount,
+          currentPage: result.currentPage,
+          lastPage: result.lastPage,
+          isLoadingMore: false,
           clearErrorMessage: true,
         ),
       );
-    } catch (e) {
+    } catch (error) {
+      if (isClosed || requestId != _requestSequence) return;
       emit(
-        state.copyWith(status: ProductStatus.error, errorMessage: e.toString()),
+        state.copyWith(
+          status: ProductStatus.error,
+          products: const [],
+          isLoadingMore: false,
+          errorMessage: error.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> loadMoreProducts() async {
+    if (state.status != ProductStatus.success ||
+        state.isLoadingMore ||
+        !state.hasMore) {
+      return;
+    }
+
+    final requestId = _requestSequence;
+    final nextPage = state.currentPage + 1;
+    emit(state.copyWith(isLoadingMore: true, clearErrorMessage: true));
+
+    try {
+      final result = await repository.getProducts(
+        page: nextPage,
+        search: _search,
+        sort: _sort,
+        inStock: _inStock,
+      );
+
+      if (isClosed || requestId != _requestSequence) return;
+
+      final existingIds = state.products.map((product) => product.id).toSet();
+      final newProducts = result.products
+          .where((product) => !existingIds.contains(product.id))
+          .toList();
+
+      emit(
+        state.copyWith(
+          status: ProductStatus.success,
+          products: [...state.products, ...newProducts],
+          totalCount: result.totalCount,
+          currentPage: result.currentPage,
+          lastPage: result.lastPage,
+          isLoadingMore: false,
+          clearErrorMessage: true,
+        ),
+      );
+    } catch (error) {
+      if (isClosed || requestId != _requestSequence) return;
+      emit(
+        state.copyWith(
+          isLoadingMore: false,
+          errorMessage: error.toString(),
+        ),
       );
     }
   }
