@@ -35,6 +35,11 @@ class _OrdersPageState extends State<OrdersPage> {
     child: Scaffold(
       appBar: AppBar(title: const Text('سفارش‌های من'), actions: [
         IconButton(
+          tooltip: 'نشانی‌های من',
+          onPressed: () => context.push('/addresses'),
+          icon: const Icon(Icons.location_on_outlined),
+        ),
+        IconButton(
           tooltip: 'پیگیری مرجوعی‌ها',
           onPressed: () => context.push('/returns'),
           icon: const Icon(Icons.assignment_return_outlined),

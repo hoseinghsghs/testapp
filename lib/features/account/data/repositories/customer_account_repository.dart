@@ -22,6 +22,36 @@ class CustomerAccountRepository {
     return CustomerAddress.fromJson(Map<String, dynamic>.from(response.data['data'] as Map));
   }
 
+  Future<CustomerAddress> updateAddress(
+    int addressId, {
+    required String recipientName,
+    required String phone,
+    required String province,
+    required String city,
+    required String addressLine,
+    String? postalCode,
+  }) async {
+    final response = await _api.put('/addresses/$addressId', data: {
+      'recipient_name': recipientName,
+      'phone': phone,
+      'province': province,
+      'city': city,
+      'address_line': addressLine,
+      'postal_code': postalCode,
+    });
+    return CustomerAddress.fromJson(
+      Map<String, dynamic>.from(response.data['data'] as Map),
+    );
+  }
+
+  Future<void> deleteAddress(int addressId) async {
+    await _api.delete('/addresses/$addressId');
+  }
+
+  Future<void> setDefaultAddress(int addressId) async {
+    await _api.patch('/addresses/$addressId/default');
+  }
+
   Future<CustomerOrder> checkout({required int addressId, required List<Map<String, int>> items, required String idempotencyKey}) async {
     final response = await _api.post('/checkout', data: {'address_id': addressId, 'items': items},
       options: Options(headers: {'Idempotency-Key': idempotencyKey}));
