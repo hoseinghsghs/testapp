@@ -20,6 +20,13 @@ class ProductRepository {
 
   ProductRepository(this.apiClient);
 
+  Future<Product> getProductById(int id) async {
+    final response = await apiClient.get('/products/$id');
+    final body = Map<String, dynamic>.from(response.data as Map);
+    final rawProduct = body['data'] is Map ? body['data'] : body;
+    return Product.fromJson(Map<String, dynamic>.from(rawProduct as Map));
+  }
+
   Future<ProductPageResult> getProducts({
     int page = 1,
     String? search,
