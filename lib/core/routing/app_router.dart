@@ -38,9 +38,6 @@ GoRouter createAppRouter(AuthCubit authCubit) {
       if (!isLoggedIn && needsLogin) {
         return '/login?next=${Uri.encodeComponent(state.uri.toString())}';
       }
-      if (isLoggedIn && (path == '/login' || path == '/register')) {
-        return '/account';
-      }
       return null;
     },
     routes: [
