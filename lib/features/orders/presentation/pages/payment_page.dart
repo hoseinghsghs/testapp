@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/utils/persian_format.dart';
 import '../../../account/data/repositories/customer_account_repository.dart';
 
 class PaymentPage extends StatefulWidget {
@@ -112,7 +113,7 @@ class _PaymentPageState extends State<PaymentPage> {
         Padding(padding: const EdgeInsets.all(16), child: Column(children: [
           Text(_message, textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text('شماره سفارش: ${widget.orderId}'),
+          Text('شماره سفارش: ${PersianFormat.number(widget.orderId)}'),
           if (_paid) const Icon(Icons.check_circle, color: Colors.green, size: 44),
           if (!_paid) Wrap(alignment: WrapAlignment.center, children: [
             TextButton(onPressed: _checkPayment, child: const Text('بررسی وضعیت پرداخت')),
