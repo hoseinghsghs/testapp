@@ -55,10 +55,10 @@ class _ProductPageState extends State<ProductPage> {
                 tooltip: signedIn ? 'حساب کاربری' : 'ورود',
                 onPressed: restoring
                     ? null
-                    : () => context.push(signedIn ? '/orders' : '/login'),
-                icon: Icon(signedIn
-                    ? Icons.person_outline
-                    : Icons.login_outlined),
+                    : () => context.push(signedIn ? '/account' : '/login'),
+                icon: Icon(
+                  signedIn ? Icons.person_outline : Icons.login_outlined,
+                ),
               );
             },
           ),
@@ -75,7 +75,8 @@ class _ProductPageState extends State<ProductPage> {
             return _EmptyState(
               icon: Icons.wifi_off_outlined,
               title: 'دریافت محصولات با مشکل روبه‌رو شد',
-              message: state.errorMessage ?? 'لطفاً اتصال اینترنت را بررسی کنید.',
+              message:
+                  state.errorMessage ?? 'لطفاً اتصال اینترنت را بررسی کنید.',
               action: () => context.read<ProductCubit>().fetchProducts(),
             );
           }
@@ -353,13 +354,19 @@ class _EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 52, color: colors.primary),
             const SizedBox(height: 16),
-            Text(title, textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center),
             if (action != null) ...[
               const SizedBox(height: 18),
-              FilledButton(onPressed: action, child: const Text('تلاش دوباره')),
+              FilledButton(
+                onPressed: action,
+                child: const Text('تلاش دوباره'),
+              ),
             ],
           ],
         ),
