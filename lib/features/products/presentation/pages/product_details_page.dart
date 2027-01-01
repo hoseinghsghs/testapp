@@ -6,7 +6,6 @@ import '../../../../core/utils/persian_format.dart';
 import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../../data/models/product.dart';
 import '../cubit/product_cubit.dart';
-import '../cubit/product_state.dart';
 
 class ProductDetailsPage extends StatefulWidget {
   final int productid;
@@ -21,14 +20,21 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   int? _selectedVariantId;
   int _selectedImageIndex = 0;
   late final PageController _imageController;
+  late Future<Product> _productFuture;
 
   @override
   void initState() {
     super.initState();
     _imageController = PageController();
-    if (context.read<ProductCubit>().state.products.isEmpty) {
-      context.read<ProductCubit>().fetchProducts();
+    _productFuture = _loadProduct();
+  }
+
+  Future<Product> _loadProduct() {
+    final cubit = context.read<ProductCubit>();
+    for (final product in cubit.state.products) {
+      if (product.id == widget.productid) return Future.value(product);
     }
+    return cubit.getProductById(widget.productid);
   }
 
   @override
@@ -61,20 +67,14 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           ),
         ],
       ),
-      body: BlocBuilder<ProductCubit, ProductState>(
-        builder: (context, state) {
-          Product? product;
-          for (final item in state.products) {
-            if (item.id == widget.productid) {
-              product = item;
-              break;
-            }
+      body: FutureBuilder<Product>(
+        future: _productFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
           }
 
-          if (product == null) {
-            if (state.status == ProductStatus.loading) {
-              return const Center(child: CircularProgressIndicator());
-            }
+          if (snapshot.hasError || !snapshot.hasData) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -83,11 +83,12 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   children: [
                     const Icon(Icons.inventory_2_outlined, size: 52),
                     const SizedBox(height: 12),
-                    const Text('محصول موردنظر پیدا نشد.'),
+                    const Text('دریافت اطلاعات محصول با مشکل روبه‌رو شد.'),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: () =>
-                          context.read<ProductCubit>().fetchProducts(),
+                      onPressed: () {
+                        setState(() => _productFuture = _loadProduct());
+                      },
                       child: const Text('تلاش دوباره'),
                     ),
                   ],
@@ -96,8 +97,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             );
           }
 
-          final currentProduct = product;
-          if (currentProduct.variants.isEmpty) {
+          final product = snapshot.data!;
+          if (product.variants.isEmpty) {
             return const Center(
               child: Text('برای این محصول مدل قابل خریدی ثبت نشده است.'),
             );
@@ -105,9 +106,9 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
           final selected = product.variants.firstWhere(
             (variant) => variant.id == _selectedVariantId,
-            orElse: () => currentProduct.variants.first,
+            orElse: () => product.variants.first,
           );
-          final images = _gallery(currentProduct, selected);
+          final images = _gallery(product, selected);
           final hasStock = selected.availableQuantity > 0;
           final imageIndex = images.isEmpty
               ? 0
@@ -133,15 +134,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
               ),
               const SizedBox(height: 22),
               Text(
-                currentProduct.name,
+                product.name,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              if (currentProduct.description?.isNotEmpty == true) ...[
+              if (product.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 10),
                 Text(
-                  currentProduct.description!,
+                  product.description!,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.8,
@@ -157,13 +158,14 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<int>(
-                value: selected.id,
+                key: ValueKey(selected.id),
+                initialValue: selected.id,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.tune),
                   hintText: 'مدل موردنظر را انتخاب کنید',
                 ),
-                items: currentProduct.variants
+                items: product.variants
                     .map(
                       (variant) => DropdownMenuItem(
                         value: variant.id,
@@ -243,11 +245,11 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     : () {
                         context
                             .read<CartCubit>()
-                            .addToCart(currentProduct, variant: selected);
+                            .addToCart(product, variant: selected);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              '«${currentProduct.name}» به سبد خرید اضافه شد',
+                              '«${product.name}» به سبد خرید اضافه شد',
                             ),
                             action: SnackBarAction(
                               label: 'مشاهده سبد',
@@ -324,6 +326,12 @@ class _ProductGallery extends StatelessWidget {
                   images[index].url,
                   fit: BoxFit.contain,
                   width: double.infinity,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    );
+                  },
                   errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.broken_image_outlined,
                     size: 56,
