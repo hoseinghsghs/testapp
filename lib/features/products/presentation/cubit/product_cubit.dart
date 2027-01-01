@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../data/models/product.dart';
 import '../../data/repositories/product_repository.dart';
 import 'product_state.dart';
 
@@ -12,6 +13,8 @@ class ProductCubit extends Cubit<ProductState> {
   int _requestSequence = 0;
 
   ProductCubit(this.repository) : super(const ProductState());
+
+  Future<Product> getProductById(int id) => repository.getProductById(id);
 
   Future<void> fetchProducts({
     String? search,
