@@ -25,6 +25,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # فونت فارسی به‌صورت محلی بسته‌بندی شده تا آفلاین هم در دسترس باشد.
   fonts:
     - family: Vazirmatn
       fonts:
