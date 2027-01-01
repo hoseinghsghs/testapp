@@ -45,9 +45,9 @@ class _ProductPageState extends State<ProductPage> {
         .replaceAll('ي', 'ی')
         .replaceAll('ك', 'ک')
         .replaceAll('‌', ' ')
-        .replaceAll(RegExp(r'[۰-۹]'), (match) =>
+        .replaceAllMapped(RegExp(r'[۰-۹]'), (match) =>
             '۰۱۲۳۴۵۶۷۸۹'.indexOf(match[0]!).toString())
-        .replaceAll(RegExp(r'[٠-٩]'), (match) =>
+        .replaceAllMapped(RegExp(r'[٠-٩]'), (match) =>
             '٠١٢٣٤٥٦٧٨٩'.indexOf(match[0]!).toString());
   }
 
