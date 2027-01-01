@@ -207,7 +207,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     trailing: Text(PersianFormat.toman(item.totalPrice)),
                   )),
                   ListTile(
-                    title: const Text('جمع کل'),
+                    title: const Text('جمع اقلام (هزینه ارسال در سرور محاسبه می‌شود)'),
                     trailing: Text(PersianFormat.toman(cart.totalPrice), style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                   if (_error != null) Padding(

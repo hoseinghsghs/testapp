@@ -21,6 +21,7 @@ class _PaymentPageState extends State<PaymentPage> {
   String _message = 'در حال آماده‌سازی درگاه پرداخت...';
   bool _loading = true, _paid = false, _failed = false, _checking = false;
   int _checks = 0;
+  int? _orderTotal;
 
   @override
   void initState() {
@@ -54,6 +55,13 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 
   Future<void> _preparePayment() async {
+    try {
+      final order = await _repository.getOrder(widget.orderId);
+      if (mounted) setState(() => _orderTotal = order.total);
+    } catch (_) {
+      // نمایش مبلغ اختیاری است؛ بررسی وضعیت پرداخت همچنان ادامه پیدا می‌کند.
+    }
+
     try {
       final status = await _repository.getPaymentStatus(widget.orderId);
       if (status['payment_status']?.toString() == 'paid') {
@@ -139,6 +147,15 @@ class _PaymentPageState extends State<PaymentPage> {
           Text(_message, textAlign: TextAlign.center),
           const SizedBox(height: 8),
           Text('شماره سفارش: ${PersianFormat.number(widget.orderId)}'),
+          if (_orderTotal != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'مبلغ قابل پرداخت: ${PersianFormat.toman(_orderTotal!)}',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+          ],
           if (_paid) const Icon(Icons.check_circle, color: Colors.green, size: 44),
           if (!_paid) Wrap(alignment: WrapAlignment.center, children: [
             TextButton(onPressed: _checkPayment, child: const Text('بررسی وضعیت پرداخت')),

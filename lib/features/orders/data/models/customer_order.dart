@@ -42,7 +42,7 @@ class CustomerOrder {
     discountTotal: (json['discount_total'] as num?)?.toInt() ?? 0,
     shippingFee: (json['shipping_fee'] as num?)?.toInt() ?? 0,
     recipientName: json['recipient_name']?.toString() ?? '',
-    phone: json['phone']?.toString() ?? '',
+    phone: json['recipient_phone']?.toString() ?? json['phone']?.toString() ?? '',
     province: json['province']?.toString() ?? '',
     city: json['city']?.toString() ?? '',
     addressLine: json['address_line']?.toString() ?? '',
