@@ -1,6 +1,7 @@
 import '../../../../core/network/api_client.dart';
 import '../models/product.dart';
 import '../models/product_category.dart';
+import '../models/product_brand.dart';
 
 class ProductPageResult {
   final List<Product> products;
@@ -27,6 +28,17 @@ class ProductRepository {
     final rows = body['data'] is List ? body['data'] as List : const [];
     return rows
         .map((item) => ProductCategory.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ))
+        .toList();
+  }
+
+  Future<List<ProductBrand>> getBrands() async {
+    final response = await apiClient.get('/brands');
+    final body = Map<String, dynamic>.from(response.data as Map);
+    final rows = body['data'] is List ? body['data'] as List : const [];
+    return rows
+        .map((item) => ProductBrand.fromJson(
               Map<String, dynamic>.from(item as Map),
             ))
         .toList();
@@ -77,6 +89,7 @@ class ProductRepository {
     String sort = 'latest',
     bool? inStock,
     int? categoryId,
+    int? brandId,
     int perPage = 12,
   }) async {
     final query = <String, dynamic>{
@@ -93,6 +106,9 @@ class ProductRepository {
     }
     if (categoryId != null) {
       query['category_id'] = categoryId;
+    }
+    if (brandId != null) {
+      query['brand_id'] = brandId;
     }
 
     final response = await apiClient.get(
