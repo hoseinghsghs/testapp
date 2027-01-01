@@ -29,6 +29,7 @@ class _AddressesPageState extends State<AddressesPage> {
 
   Future<void> _editAddress([CustomerAddress? address]) async {
     final formKey = GlobalKey<FormState>();
+    final title = TextEditingController(text: address?.title ?? '');
     final recipient = TextEditingController(text: address?.recipientName ?? '');
     final phone = TextEditingController(text: address?.phone ?? '');
     final province = TextEditingController(text: address?.province ?? '');
@@ -50,7 +51,8 @@ class _AddressesPageState extends State<AddressesPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _field(recipient, 'نام تحویل‌گیرنده'),
+                    _field(title, 'عنوان نشانی (مثلاً خانه یا محل کار)', required: false),
+                  _field(recipient, 'نام تحویل‌گیرنده'),
                     _field(phone, 'شماره موبایل', keyboard: TextInputType.phone),
                     _field(province, 'استان'),
                     _field(city, 'شهر'),
@@ -72,6 +74,7 @@ class _AddressesPageState extends State<AddressesPage> {
                 try {
                   if (address == null) {
                     await _repository.createAddress(
+                      title: title.text.trim().isEmpty ? null : title.text.trim(),
                       recipientName: recipient.text.trim(),
                       phone: phone.text.trim(),
                       province: province.text.trim(),
@@ -82,6 +85,7 @@ class _AddressesPageState extends State<AddressesPage> {
                   } else {
                     await _repository.updateAddress(
                       address.id,
+                      title: title.text.trim().isEmpty ? null : title.text.trim(),
                       recipientName: recipient.text.trim(),
                       phone: phone.text.trim(),
                       province: province.text.trim(),
@@ -106,6 +110,7 @@ class _AddressesPageState extends State<AddressesPage> {
       ),
     );
 
+    title.dispose();
     recipient.dispose();
     phone.dispose();
     province.dispose();
@@ -235,7 +240,9 @@ class _AddressesPageState extends State<AddressesPage> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '${address.city}، ${address.province}',
+                                    (address.title?.isNotEmpty ?? false)
+                                        ? address.title!
+                                        : '${address.city}، ${address.province}',
                                     style: Theme.of(context).textTheme.titleMedium,
                                   ),
                                 ),

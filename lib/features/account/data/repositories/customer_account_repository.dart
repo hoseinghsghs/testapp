@@ -16,6 +16,7 @@ class CustomerAccountRepository {
 
   Future<CustomerAddress> createAddress({required String recipientName, required String phone, required String province, required String city, required String addressLine, String? postalCode}) async {
     final response = await _api.post('/addresses', data: {
+      'title': title,
       'recipient_name': recipientName, 'phone': phone, 'province': province,
       'city': city, 'address_line': addressLine, 'postal_code': postalCode,
     });
@@ -24,6 +25,7 @@ class CustomerAccountRepository {
 
   Future<CustomerAddress> updateAddress(
     int addressId, {
+    String? title,
     required String recipientName,
     required String phone,
     required String province,
@@ -32,6 +34,7 @@ class CustomerAccountRepository {
     String? postalCode,
   }) async {
     final response = await _api.put('/addresses/$addressId', data: {
+      'title': title,
       'recipient_name': recipientName,
       'phone': phone,
       'province': province,
