@@ -54,6 +54,8 @@ class Product {
   final String name;
   final String slug;
   final String? description;
+  final String? brandName;
+  final String? categoryName;
   final List<ProductVariant> variants;
   final List<ProductImage> images;
   final bool isActive;
@@ -67,6 +69,8 @@ class Product {
     required this.variants,
     required this.isActive,
     this.description,
+    this.brandName,
+    this.categoryName,
     this.images = const [],
     int? legacyPrice,
     int? legacyStock,
@@ -97,6 +101,12 @@ class Product {
       slug: json['slug']?.toString() ?? '',
       description: json['description']?.toString() ??
           json['short_description']?.toString(),
+      brandName: json['brand'] is Map
+          ? (json['brand']['name']?.toString())
+          : null,
+      categoryName: json['category'] is Map
+          ? (json['category']['name']?.toString())
+          : null,
       isActive: json['is_active'] == true,
       legacyPrice: price,
       legacyStock: (json['available_quantity'] as num?)?.toInt() ??
