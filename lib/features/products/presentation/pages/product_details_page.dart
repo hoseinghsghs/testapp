@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/utils/persian_format.dart';
+
 import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../../data/models/product.dart';
 import '../cubit/product_cubit.dart';
@@ -74,13 +76,13 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   decoration: const InputDecoration(border: OutlineInputBorder()),
                   items: currentProduct.variants.map((variant) => DropdownMenuItem(
                     value: variant.id,
-                    child: Text('${variant.name} • ${variant.price} تومان'),
+                    child: Text('${variant.name} • ${PersianFormat.toman(variant.price)}'),
                   )).toList(),
                   onChanged: (value) => setState(() => _selectedVariantId = value),
                 ),
                 const SizedBox(height: 16),
-                Text('قیمت: ${selected.price} تومان', style: const TextStyle(fontSize: 18)),
-                Text('موجودی قابل فروش: ${selected.availableQuantity} عدد'),
+                Text('قیمت: ${PersianFormat.toman(selected.price)}', style: const TextStyle(fontSize: 18)),
+                Text('موجودی قابل فروش: ${PersianFormat.number(selected.availableQuantity)} عدد'),
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: selected.availableQuantity < 1 ? null : () {
