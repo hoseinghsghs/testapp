@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/presentation/cubit/auth_state.dart';
 
 class ProductPage extends StatefulWidget {
   const ProductPage({super.key});
@@ -32,9 +34,19 @@ class _ProductPageState extends State<ProductPage> {
             icon: const Icon(Icons.shopping_cart), // Oops typo: Iicons -> Icons
             onPressed: () => context.push('/cart?cid=1'),
           ),
-          IconButton(
-            onPressed: () => context.push('/login'),
-            icon: Icon(Icons.login),
+          BlocBuilder<AuthCubit, AuthState>(
+            builder: (context, authState) {
+              final isAuthenticated = authState.status == AuthStatus.authenticated;
+              final isRestoring = authState.status == AuthStatus.initial ||
+                  authState.status == AuthStatus.loading;
+              return IconButton(
+                tooltip: isAuthenticated ? 'حساب کاربری' : 'ورود',
+                onPressed: isRestoring
+                    ? null
+                    : () => context.push(isAuthenticated ? '/orders' : '/login'),
+                icon: Icon(isAuthenticated ? Icons.person_outline : Icons.login),
+              );
+            },
           ),
         ],
       ),
