@@ -25,3 +25,23 @@ class ProductCategory {
     );
   }
 }
+
+/// همه دسته‌ها را با تمام زیرشاخه‌ها به ترتیب درختی برمی‌گرداند.
+List<ProductCategory> flattenProductCategories(
+  List<ProductCategory> categories,
+) {
+  final result = <ProductCategory>[];
+
+  void addBranch(ProductCategory category) {
+    result.add(category);
+    for (final child in category.children) {
+      addBranch(child);
+    }
+  }
+
+  for (final category in categories) {
+    addBranch(category);
+  }
+
+  return result;
+}

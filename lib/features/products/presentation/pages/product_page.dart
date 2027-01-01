@@ -9,6 +9,7 @@ import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../data/models/product.dart';
+import '../../data/models/product_category.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 
@@ -46,6 +47,13 @@ class _ProductPageState extends State<ProductPage> {
   _ProductSort _sort = _ProductSort.latest;
   int? _selectedCategoryId;
   int? _selectedBrandId;
+
+  bool get _hasActiveFilters =>
+      _searchQuery.trim().isNotEmpty ||
+      _stockFilter != _StockFilter.all ||
+      _sort != _ProductSort.latest ||
+      _selectedCategoryId != null ||
+      _selectedBrandId != null;
 
   bool? get _inStockParameter {
     switch (_stockFilter) {
@@ -274,11 +282,7 @@ class _ProductPageState extends State<ProductPage> {
                                   selected: _selectedCategoryId == null,
                                   onSelected: () => _changeCategory(null),
                                 ),
-                                ...state.categories
-                                    .expand((category) => [
-                                          category,
-                                          ...category.children,
-                                        ])
+                                ...flattenProductCategories(state.categories)
                                     .map(
                                       (category) => Padding(
                                         padding:
@@ -421,10 +425,7 @@ class _ProductPageState extends State<ProductPage> {
                       message: _searchQuery.isNotEmpty
                           ? 'عبارت جست‌وجو یا فیلترها را تغییر بده.'
                           : 'در این بخش محصولی برای نمایش وجود ندارد.',
-                      action: _searchQuery.isEmpty &&
-                              _stockFilter == _StockFilter.all
-                          ? null
-                          : _clearFilters,
+                      action: _hasActiveFilters ? _clearFilters : null,
                       actionLabel: 'پاک کردن فیلترها',
                     ),
                   )
