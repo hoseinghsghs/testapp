@@ -66,6 +66,28 @@ void main() {
       );
     });
 
+    test('parses brand and category names from catalog resources', () {
+      final product = Product.fromJson({
+        'id': 13,
+        'name': 'گوشی سامسونگ',
+        'slug': 'samsung-phone',
+        'is_active': true,
+        'brand': {'id': 1, 'name': 'سامسونگ', 'slug': 'samsung'},
+        'category': {'id': 2, 'name': 'موبایل', 'slug': 'mobile'},
+        'variants': [
+          {
+            'id': 131,
+            'name': 'مدل اصلی',
+            'price': 9000000,
+            'available_quantity': 3,
+          },
+        ],
+      });
+
+      expect(product.brandName, 'سامسونگ');
+      expect(product.categoryName, 'موبایل');
+    });
+
     test('supports legacy price and stock when variants are absent', () {
       final product = Product.fromJson({
         'id': 12,
