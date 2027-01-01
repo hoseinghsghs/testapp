@@ -1,4 +1,5 @@
 import '../../data/models/product.dart';
+import '../../data/models/product_category.dart';
 
 // وضعیت‌های مختلف دریافت محصولات
 enum ProductStatus { initial, loading, success, error }
@@ -12,6 +13,7 @@ class ProductState {
   final int currentPage;
   final int lastPage;
   final bool isLoadingMore;
+  final List<ProductCategory> categories;
 
   const ProductState({
     this.status = ProductStatus.initial,
@@ -21,6 +23,7 @@ class ProductState {
     this.currentPage = 1,
     this.lastPage = 1,
     this.isLoadingMore = false,
+    this.categories = const [],
   });
 
   bool get hasMore => currentPage < lastPage;
@@ -33,6 +36,7 @@ class ProductState {
     int? currentPage,
     int? lastPage,
     bool? isLoadingMore,
+    List<ProductCategory>? categories,
     bool clearErrorMessage = false,
   }) {
     return ProductState(
@@ -44,6 +48,7 @@ class ProductState {
       currentPage: currentPage ?? this.currentPage,
       lastPage: lastPage ?? this.lastPage,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      categories: categories ?? this.categories,
     );
   }
 }
