@@ -5,6 +5,7 @@ class AppTheme {
   AppTheme._();
 
   static const Color _seed = Color(0xFF27685C);
+  static const String fontFamily = 'Vazirmatn';
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
@@ -14,6 +15,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: const Color(0xFFF7F9F8),
       appBarTheme: AppBarTheme(
@@ -77,6 +79,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: const Color(0xFF101715),
       appBarTheme: AppBarTheme(
