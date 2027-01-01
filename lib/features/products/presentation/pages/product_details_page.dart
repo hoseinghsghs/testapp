@@ -30,21 +30,22 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             for (final item in state.products) {
               if (item.id == widget.productid) { product = item; break; }
             }
-            if (product == null) return const Center(child: Text('محصول یافت نشد'));
-            if (product.variants.isEmpty) {
+            final currentProduct = product;
+            if (currentProduct == null) return const Center(child: Text('محصول یافت نشد'));
+            if (currentProduct.variants.isEmpty) {
               return const Center(child: Text('برای این محصول تنوع قابل خریدی ثبت نشده است.'));
             }
-            final selected = product.variants.firstWhere(
+            final selected = currentProduct.variants.firstWhere(
               (variant) => variant.id == _selectedVariantId,
-              orElse: () => product!.variants.first,
+              orElse: () => currentProduct.variants.first,
             );
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(product.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                if (product.description?.isNotEmpty == true) ...[
+                Text(currentProduct.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                if (currentProduct.description?.isNotEmpty == true) ...[
                   const SizedBox(height: 12),
-                  Text(product.description!),
+                  Text(currentProduct.description!),
                 ],
                 const SizedBox(height: 24),
                 const Text('انتخاب مدل محصول', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -52,7 +53,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 DropdownButtonFormField<int>(
                   value: selected.id,
                   decoration: const InputDecoration(border: OutlineInputBorder()),
-                  items: product.variants.map((variant) => DropdownMenuItem(
+                  items: currentProduct.variants.map((variant) => DropdownMenuItem(
                     value: variant.id,
                     child: Text('${variant.name} • ${variant.price} تومان'),
                   )).toList(),
@@ -64,9 +65,9 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: selected.availableQuantity < 1 ? null : () {
-                    context.read<CartCubit>().addToCart(product!, variant: selected);
+                    context.read<CartCubit>().addToCart(currentProduct, variant: selected);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('«${product!.name}» به سبد خرید اضافه شد')),
+                      SnackBar(content: Text('«${currentProduct.name}» به سبد خرید اضافه شد')),
                     );
                   },
                   icon: const Icon(Icons.add_shopping_cart),
