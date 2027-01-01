@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +13,22 @@ import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 
 enum _StockFilter { all, available, unavailable }
-enum _ProductSort { newest, priceLowToHigh, priceHighToLow, name }
+enum _ProductSort { latest, priceLowToHigh, priceHighToLow, name }
+
+extension on _ProductSort {
+  String get apiValue {
+    switch (this) {
+      case _ProductSort.latest:
+        return 'latest';
+      case _ProductSort.priceLowToHigh:
+        return 'price_asc';
+      case _ProductSort.priceHighToLow:
+        return 'price_desc';
+      case _ProductSort.name:
+        return 'name_asc';
+    }
+  }
+}
 
 class ProductPage extends StatefulWidget {
   const ProductPage({super.key});
@@ -22,77 +39,83 @@ class ProductPage extends StatefulWidget {
 
 class _ProductPageState extends State<ProductPage> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
   _StockFilter _stockFilter = _StockFilter.all;
-  _ProductSort _sort = _ProductSort.newest;
+  _ProductSort _sort = _ProductSort.latest;
+
+  bool? get _inStockParameter {
+    switch (_stockFilter) {
+      case _StockFilter.all:
+        return null;
+      case _StockFilter.available:
+        return true;
+      case _StockFilter.unavailable:
+        return false;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    context.read<ProductCubit>().fetchProducts();
+    _scrollController.addListener(_onScroll);
+    _fetchProducts();
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  String _normalize(String value) {
-    return value
-        .trim()
-        .toLowerCase()
-        .replaceAll('ي', 'ی')
-        .replaceAll('ك', 'ک')
-        .replaceAll('‌', ' ')
-        .replaceAllMapped(RegExp(r'[۰-۹]'), (match) =>
-            '۰۱۲۳۴۵۶۷۸۹'.indexOf(match[0]!).toString())
-        .replaceAllMapped(RegExp(r'[٠-٩]'), (match) =>
-            '٠١٢٣٤٥٦٧٨٩'.indexOf(match[0]!).toString());
-  }
-
-  int _lowestPrice(Product product) {
-    if (product.variants.isEmpty) return product.price;
-    return product.variants
-        .map((variant) => variant.price)
-        .reduce((a, b) => a < b ? a : b);
-  }
-
-  List<Product> _filteredProducts(List<Product> source) {
-    final query = _normalize(_searchQuery);
-    final products = source.where((product) {
-      final searchable = _normalize([
-        product.name,
-        product.description ?? '',
-        ...product.variants.map((variant) => variant.name),
-        ...product.variants.map((variant) => variant.sku ?? ''),
-      ].join(' '));
-
-      final matchesSearch = query.isEmpty || searchable.contains(query);
-      final matchesStock = switch (_stockFilter) {
-        _StockFilter.all => true,
-        _StockFilter.available => product.stock > 0,
-        _StockFilter.unavailable => product.stock < 1,
-      };
-
-      return product.isActive && matchesSearch && matchesStock;
-    }).toList();
-
-    switch (_sort) {
-      case _ProductSort.newest:
-        break;
-      case _ProductSort.priceLowToHigh:
-        products.sort((a, b) => _lowestPrice(a).compareTo(_lowestPrice(b)));
-        break;
-      case _ProductSort.priceHighToLow:
-        products.sort((a, b) => _lowestPrice(b).compareTo(_lowestPrice(a)));
-        break;
-      case _ProductSort.name:
-        products.sort((a, b) => a.name.compareTo(b.name));
-        break;
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 320) {
+      context.read<ProductCubit>().loadMoreProducts();
     }
+  }
 
-    return products;
+  Future<void> _fetchProducts() {
+    return context.read<ProductCubit>().fetchProducts(
+          search: _searchQuery.trim(),
+          sort: _sort.apiValue,
+          inStock: _inStockParameter,
+        );
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 450), () {
+      if (mounted) _fetchProducts();
+    });
+  }
+
+  void _changeStockFilter(_StockFilter filter) {
+    setState(() => _stockFilter = filter);
+    _fetchProducts();
+  }
+
+  void _changeSort(_ProductSort sort) {
+    setState(() => _sort = sort);
+    _fetchProducts();
+  }
+
+  void _clearFilters() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _stockFilter = _StockFilter.all;
+      _sort = _ProductSort.latest;
+    });
+    _fetchProducts();
   }
 
   @override
@@ -140,20 +163,20 @@ class _ProductPageState extends State<ProductPage> {
               title: 'دریافت محصولات با مشکل روبه‌رو شد',
               message:
                   state.errorMessage ?? 'لطفاً اتصال اینترنت را بررسی کنید.',
-              action: () => context.read<ProductCubit>().fetchProducts(),
+              action: _fetchProducts,
+              actionLabel: 'تلاش دوباره',
             );
           }
 
-          final products = _filteredProducts(state.products);
-
           return RefreshIndicator(
-            onRefresh: () => context.read<ProductCubit>().fetchProducts(),
+            onRefresh: _fetchProducts,
             child: CustomScrollView(
+              controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -191,9 +214,12 @@ class _ProductPageState extends State<ProductPage> {
                         const SizedBox(height: 20),
                         TextField(
                           controller: _searchController,
-                          onChanged: (value) =>
-                              setState(() => _searchQuery = value),
+                          onChanged: _onSearchChanged,
                           textInputAction: TextInputAction.search,
+                          onSubmitted: (_) {
+                            _searchDebounce?.cancel();
+                            _fetchProducts();
+                          },
                           decoration: InputDecoration(
                             hintText: 'نام محصول، مدل یا کد کالا...',
                             prefixIcon: const Icon(Icons.search),
@@ -203,7 +229,7 @@ class _ProductPageState extends State<ProductPage> {
                                     tooltip: 'پاک کردن جست‌وجو',
                                     onPressed: () {
                                       _searchController.clear();
-                                      setState(() => _searchQuery = '');
+                                      _onSearchChanged('');
                                     },
                                     icon: const Icon(Icons.close),
                                   ),
@@ -217,17 +243,16 @@ class _ProductPageState extends State<ProductPage> {
                               _FilterChip(
                                 label: 'همه',
                                 selected: _stockFilter == _StockFilter.all,
-                                onSelected: () => setState(
-                                  () => _stockFilter = _StockFilter.all,
-                                ),
+                                onSelected: () =>
+                                    _changeStockFilter(_StockFilter.all),
                               ),
                               const SizedBox(width: 8),
                               _FilterChip(
                                 label: 'موجود',
                                 selected:
                                     _stockFilter == _StockFilter.available,
-                                onSelected: () => setState(
-                                  () => _stockFilter = _StockFilter.available,
+                                onSelected: () => _changeStockFilter(
+                                  _StockFilter.available,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -235,8 +260,8 @@ class _ProductPageState extends State<ProductPage> {
                                 label: 'ناموجود',
                                 selected:
                                     _stockFilter == _StockFilter.unavailable,
-                                onSelected: () => setState(
-                                  () => _stockFilter = _StockFilter.unavailable,
+                                onSelected: () => _changeStockFilter(
+                                  _StockFilter.unavailable,
                                 ),
                               ),
                             ],
@@ -254,20 +279,19 @@ class _ProductPageState extends State<ProductPage> {
                               ),
                             ),
                             Text(
-                              '${PersianFormat.number(products.length)} کالا',
+                              '${PersianFormat.number(state.totalCount)} کالا',
                               style: textTheme.bodySmall,
                             ),
                             const SizedBox(width: 8),
                             PopupMenuButton<_ProductSort>(
                               tooltip: 'مرتب‌سازی',
                               initialValue: _sort,
-                              onSelected: (value) =>
-                                  setState(() => _sort = value),
+                              onSelected: _changeSort,
                               icon: const Icon(Icons.sort),
                               itemBuilder: (context) => const [
                                 PopupMenuItem(
-                                  value: _ProductSort.newest,
-                                  child: Text('ترتیب فروشگاه'),
+                                  value: _ProductSort.latest,
+                                  child: Text('جدیدترین'),
                                 ),
                                 PopupMenuItem(
                                   value: _ProductSort.priceLowToHigh,
@@ -289,7 +313,11 @@ class _ProductPageState extends State<ProductPage> {
                     ),
                   ),
                 ),
-                if (products.isEmpty)
+                if (state.status == ProductStatus.loading)
+                  const SliverToBoxAdapter(
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                if (state.products.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: _EmptyState(
@@ -297,23 +325,17 @@ class _ProductPageState extends State<ProductPage> {
                       title: 'محصولی پیدا نشد',
                       message: _searchQuery.isNotEmpty
                           ? 'عبارت جست‌وجو یا فیلترها را تغییر بده.'
-                          : 'در این دسته‌بندی محصولی برای نمایش وجود ندارد.',
+                          : 'در این بخش محصولی برای نمایش وجود ندارد.',
                       action: _searchQuery.isEmpty &&
                               _stockFilter == _StockFilter.all
                           ? null
-                          : () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                                _stockFilter = _StockFilter.all;
-                                _sort = _ProductSort.newest;
-                              });
-                            },
+                          : _clearFilters,
+                      actionLabel: 'پاک کردن فیلترها',
                     ),
                   )
-                else
+                else ...[
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
                         final width = constraints.crossAxisExtent;
@@ -329,7 +351,7 @@ class _ProductPageState extends State<ProductPage> {
                           ),
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
-                              final product = products[index];
+                              final product = state.products[index];
                               return _ProductCard(
                                 product: product,
                                 onTap: () =>
@@ -353,12 +375,37 @@ class _ProductPageState extends State<ProductPage> {
                                 },
                               );
                             },
-                            childCount: products.length,
+                            childCount: state.products.length,
                           ),
                         );
                       },
                     ),
                   ),
+                  if (state.isLoadingMore)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                  if (state.errorMessage != null && state.hasMore)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: Center(
+                          child: TextButton.icon(
+                            onPressed: () => context
+                                .read<ProductCubit>()
+                                .loadMoreProducts(),
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('بارگذاری بیشتر ناموفق بود؛ تلاش دوباره'),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ],
             ),
           );
@@ -506,7 +553,7 @@ class _ProductCard extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
-                  onPressed: canAddDirectly ? onAdd : hasStock ? onTap : null,
+                  onPressed: !hasStock ? null : canAddDirectly ? onAdd : onTap,
                   icon: Icon(
                     canAddDirectly
                         ? Icons.add_shopping_cart
@@ -535,12 +582,14 @@ class _EmptyState extends StatelessWidget {
   final String title;
   final String message;
   final VoidCallback? action;
+  final String actionLabel;
 
   const _EmptyState({
     required this.icon,
     required this.title,
     required this.message,
     this.action,
+    this.actionLabel = 'تلاش دوباره',
   });
 
   @override
@@ -565,7 +614,7 @@ class _EmptyState extends StatelessWidget {
               const SizedBox(height: 18),
               FilledButton(
                 onPressed: action,
-                child: const Text('پاک کردن فیلترها'),
+                child: Text(actionLabel),
               ),
             ],
           ],
