@@ -42,6 +42,25 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                if (selected.primaryImageUrl != null ||
+                    currentProduct.primaryImageUrl != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.network(
+                      selected.primaryImageUrl ??
+                          currentProduct.primaryImageUrl!,
+                      height: 260,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        height: 220,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        child: const Icon(Icons.broken_image_outlined, size: 48),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 Text(currentProduct.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 if (currentProduct.description?.isNotEmpty == true) ...[
                   const SizedBox(height: 12),

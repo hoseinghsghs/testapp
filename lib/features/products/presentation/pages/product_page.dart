@@ -264,11 +264,25 @@ class _ProductCard extends StatelessWidget {
                     color: colors.primaryContainer.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Icon(
-                    Icons.inventory_2_outlined,
-                    size: 46,
-                    color: colors.primary,
-                  ),
+                  child: product.primaryImageUrl == null
+                      ? Icon(
+                          Icons.inventory_2_outlined,
+                          size: 46,
+                          color: colors.primary,
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Image.network(
+                            product.primaryImageUrl!,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.broken_image_outlined,
+                              size: 42,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 12),
