@@ -1,28 +1,65 @@
+class ProductVariant {
+  final int id;
+  final String name;
+  final int price;
+  final int availableQuantity;
+  final String? sku;
+
+  const ProductVariant({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.availableQuantity,
+    this.sku,
+  });
+
+  factory ProductVariant.fromJson(Map<String, dynamic> json) {
+    return ProductVariant(
+      id: (json['id'] as num).toInt(),
+      name: json['name']?.toString() ?? 'مدل محصول',
+      price: (json['price'] as num).toInt(),
+      availableQuantity: (json['available_quantity'] as num?)?.toInt() ?? 0,
+      sku: json['sku']?.toString(),
+    );
+  }
+}
+
 class Product {
   final int id;
   final String name;
   final String slug;
-  final int price;
-  final int stock;
+  final String? description;
+  final List<ProductVariant> variants;
   final bool isActive;
 
-  Product({
+  const Product({
     required this.id,
     required this.name,
     required this.slug,
-    required this.price,
-    required this.stock,
+    required this.variants,
     required this.isActive,
+    this.description,
   });
 
+  ProductVariant? get defaultVariant =>
+      variants.isEmpty ? null : variants.first;
+
+  int get price => defaultVariant?.price ?? 0;
+  int get stock => variants.fold(0, (sum, variant) => sum + variant.availableQuantity);
+
   factory Product.fromJson(Map<String, dynamic> json) {
+    final rawVariants = json['variants'] as List? ?? const [];
     return Product(
-      id: json['id'],
-      name: json['name'],
-      slug: json['slug'],
-      price: json['price'],
-      stock: json['stock'],
-      isActive: json['is_active'],
+      id: (json['id'] as num).toInt(),
+      name: json['name']?.toString() ?? '',
+      slug: json['slug']?.toString() ?? '',
+      description: json['description']?.toString(),
+      isActive: json['is_active'] == true,
+      variants: rawVariants
+          .map((item) => ProductVariant.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ))
+          .toList(),
     );
   }
 }

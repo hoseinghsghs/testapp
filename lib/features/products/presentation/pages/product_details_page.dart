@@ -7,72 +7,80 @@ import '../../data/models/product.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 
-class ProductDetailsPage extends StatelessWidget {
+class ProductDetailsPage extends StatefulWidget {
   final int productid;
-
   const ProductDetailsPage({super.key, required this.productid});
 
-  Product? _findProduct(List<Product> products) {
-    for (final product in products) {
-      if (product.id == productid) {
-        return product;
-      }
-    }
-    return null;
-  }
+  @override
+  State<ProductDetailsPage> createState() => _ProductDetailsPageState();
+}
+
+class _ProductDetailsPageState extends State<ProductDetailsPage> {
+  int? _selectedVariantId;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('جزئیات محصول')),
-      body: BlocBuilder<ProductCubit, ProductState>(
-        builder: (context, state) {
-          final product = _findProduct(state.products);
-
-          if (product == null) {
-            return const Center(child: Text('محصول یافت نشد'));
-          }
-
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('جزئیات محصول')),
+        body: BlocBuilder<ProductCubit, ProductState>(
+          builder: (context, state) {
+            Product? product;
+            for (final item in state.products) {
+              if (item.id == widget.productid) { product = item; break; }
+            }
+            if (product == null) return const Center(child: Text('محصول یافت نشد'));
+            if (product.variants.isEmpty) {
+              return const Center(child: Text('برای این محصول تنوع قابل خریدی ثبت نشده است.'));
+            }
+            final selected = product.variants.firstWhere(
+              (variant) => variant.id == _selectedVariantId,
+              orElse: () => product!.variants.first,
+            );
+            return ListView(
+              padding: const EdgeInsets.all(20),
               children: [
-                Text(
-                  product.name,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text('شناسه محصول: ${product.id}'),
-                const SizedBox(height: 8),
-                Text('قیمت: ${product.price} تومان'),
-                const SizedBox(height: 8),
-                Text('موجودی: ${product.stock} عدد'),
+                Text(product.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                if (product.description?.isNotEmpty == true) ...[
+                  const SizedBox(height: 12),
+                  Text(product.description!),
+                ],
                 const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    context.read<CartCubit>().addToCart(product);
+                const Text('انتخاب مدل محصول', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  value: selected.id,
+                  decoration: const InputDecoration(border: OutlineInputBorder()),
+                  items: product.variants.map((variant) => DropdownMenuItem(
+                    value: variant.id,
+                    child: Text('${variant.name} • ${variant.price} تومان'),
+                  )).toList(),
+                  onChanged: (value) => setState(() => _selectedVariantId = value),
+                ),
+                const SizedBox(height: 16),
+                Text('قیمت: ${selected.price} تومان', style: const TextStyle(fontSize: 18)),
+                Text('موجودی قابل فروش: ${selected.availableQuantity} عدد'),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: selected.availableQuantity < 1 ? null : () {
+                    context.read<CartCubit>().addToCart(product!, variant: selected);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('«${product.name}» به سبد خرید اضافه شد'),
-                      ),
+                      SnackBar(content: Text('«${product!.name}» به سبد خرید اضافه شد')),
                     );
                   },
                   icon: const Icon(Icons.add_shopping_cart),
                   label: const Text('افزودن به سبد خرید'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 OutlinedButton(
-                  onPressed: () => context.push('/cart?cid=1'),
+                  onPressed: () => context.push('/cart'),
                   child: const Text('مشاهده سبد خرید'),
                 ),
               ],
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

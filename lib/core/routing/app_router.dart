@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/products/presentation/pages/product_page.dart';
 import '../../features/products/presentation/pages/product_details_page.dart';
 import '../../features/Cart/presentation/pages/cart_page.dart';
+import '../../features/Cart/presentation/pages/checkout_page.dart';
+import '../../features/orders/presentation/pages/payment_page.dart';
 import 'auth_refresh_notifier.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../features/auth/presentation/cubit/auth_state.dart';
@@ -17,19 +19,18 @@ GoRouter createAppRouter(AuthCubit authCubit) {
     redirect: (context, state) {
       final authState = authCubit.state;
       if (authState.status == AuthStatus.initial ||
-          authState.status == AuthStatus.loading) {
-        return null;
-      }
+          authState.status == AuthStatus.loading) return null;
 
       final isLoggedIn = authState.status == AuthStatus.authenticated;
-      final needsLogin = state.matchedLocation == '/orders';
+      final path = state.matchedLocation;
+      final needsLogin = path == '/orders' ||
+          path == '/checkout' ||
+          path.startsWith('/payment/');
 
-      if (!isLoggedIn && needsLogin) return '/login';
-      if (isLoggedIn &&
-          (state.matchedLocation == '/login' ||
-              state.matchedLocation == '/register')) {
-        return '/';
+      if (!isLoggedIn && needsLogin) {
+        return '/login?next=${Uri.encodeComponent(state.uri.toString())}';
       }
+      if (isLoggedIn && (path == '/login' || path == '/register')) return '/';
       return null;
     },
     routes: [
@@ -41,18 +42,21 @@ GoRouter createAppRouter(AuthCubit authCubit) {
           return CartPage(cartid: cid);
         },
       ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+      GoRoute(path: '/checkout', builder: (context, state) => const CheckoutPage()),
       GoRoute(
-        path: '/register',
-        redirect: (context, state) => '/login',
+        path: '/payment/:orderId',
+        builder: (context, state) => PaymentPage(
+          orderId: int.parse(state.pathParameters['orderId']!),
+        ),
       ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+      GoRoute(path: '/register', redirect: (context, state) => '/login'),
       GoRoute(path: '/orders', builder: (context, state) => const OrdersPage()),
       GoRoute(
         path: '/details/:pid',
-        builder: (context, state) {
-          final pid = state.pathParameters['pid']!;
-          return ProductDetailsPage(productid: int.parse(pid));
-        },
+        builder: (context, state) => ProductDetailsPage(
+          productid: int.parse(state.pathParameters['pid']!),
+        ),
       ),
     ],
   );

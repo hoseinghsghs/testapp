@@ -12,24 +12,23 @@ import 'features/products/presentation/cubit/product_cubit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
   final apiClient = ApiClient();
   final authCubit = AuthCubit(AuthRepository(apiClient));
   final cartCubit = CartCubit();
   final productCubit = ProductCubit(ProductRepository(apiClient));
   final appRouter = createAppRouter(authCubit);
 
-  runApp(
-    MyApp(
-      authCubit: authCubit,
-      cartCubit: cartCubit,
-      productCubit: productCubit,
-      appRouter: appRouter,
-    ),
-  );
+  runApp(MyApp(
+    apiClient: apiClient,
+    authCubit: authCubit,
+    cartCubit: cartCubit,
+    productCubit: productCubit,
+    appRouter: appRouter,
+  ));
 }
 
 class MyApp extends StatelessWidget {
+  final ApiClient apiClient;
   final GoRouter appRouter;
   final AuthCubit authCubit;
   final CartCubit cartCubit;
@@ -37,6 +36,7 @@ class MyApp extends StatelessWidget {
 
   const MyApp({
     super.key,
+    required this.apiClient,
     required this.authCubit,
     required this.cartCubit,
     required this.productCubit,
@@ -45,15 +45,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider.value(value: authCubit),
-        BlocProvider.value(value: cartCubit),
-        BlocProvider.value(value: productCubit),
-      ],
-      child: MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        routerConfig: appRouter,
+    return RepositoryProvider.value(
+      value: apiClient,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: authCubit),
+          BlocProvider.value(value: cartCubit),
+          BlocProvider.value(value: productCubit),
+        ],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          routerConfig: appRouter,
+        ),
       ),
     );
   }

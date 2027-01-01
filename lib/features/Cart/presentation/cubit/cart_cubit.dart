@@ -6,69 +6,57 @@ import 'cart_state.dart';
 class CartCubit extends Cubit<CartState> {
   CartCubit() : super(const CartState());
 
-  void addToCart(Product product) {
+  void addToCart(Product product, {ProductVariant? variant}) {
+    final selected = variant ?? product.defaultVariant;
+    if (selected == null || selected.availableQuantity < 1) return;
+
     final index = state.items.indexWhere(
-      (item) => item.product.id == product.id,
+      (item) => item.variant.id == selected.id,
     );
 
     if (index == -1) {
-      emit(
-        CartState(
-          items: [
-            ...state.items,
-            CartItem(product: product, quantity: 1),
-          ],
-        ),
-      );
+      emit(CartState(items: [
+        ...state.items,
+        CartItem(product: product, variant: selected, quantity: 1),
+      ]));
       return;
     }
 
-    final updatedItems = [...state.items];
-    updatedItems[index] = updatedItems[index].copyWith(
-      quantity: updatedItems[index].quantity + 1,
-    );
-
-    emit(CartState(items: updatedItems));
+    final updated = [...state.items];
+    final current = updated[index];
+    if (current.quantity >= selected.availableQuantity) return;
+    updated[index] = current.copyWith(quantity: current.quantity + 1);
+    emit(CartState(items: updated));
   }
 
-  void removeFromCart(int productId) {
-    emit(
-      CartState(
-        items: state.items
-            .where((item) => item.product.id != productId)
-            .toList(),
-      ),
-    );
+  void removeFromCart(int variantId) {
+    emit(CartState(
+      items: state.items.where((item) => item.variant.id != variantId).toList(),
+    ));
   }
 
-  void increaseQuantity(int productId) {
-    final updatedItems = state.items.map((item) {
-      if (item.product.id == productId) {
+  void increaseQuantity(int variantId) {
+    final updated = state.items.map((item) {
+      if (item.variant.id == variantId &&
+          item.quantity < item.variant.availableQuantity) {
         return item.copyWith(quantity: item.quantity + 1);
       }
       return item;
     }).toList();
-
-    emit(CartState(items: updatedItems));
+    emit(CartState(items: updated));
   }
 
-  void decreaseQuantity(int productId) {
-    final updatedItems = <CartItem>[];
-
+  void decreaseQuantity(int variantId) {
+    final updated = <CartItem>[];
     for (final item in state.items) {
-      if (item.product.id == productId) {
-        if (item.quantity > 1) {
-          updatedItems.add(item.copyWith(quantity: item.quantity - 1));
-        }
+      if (item.variant.id == variantId) {
+        if (item.quantity > 1) updated.add(item.copyWith(quantity: item.quantity - 1));
       } else {
-        updatedItems.add(item);
+        updated.add(item);
       }
     }
-
-    emit(CartState(items: updatedItems));
+    emit(CartState(items: updated));
   }
 
-  void clearCart() {
-    emit(const CartState());
-  }
+  void clearCart() => emit(const CartState());
 }

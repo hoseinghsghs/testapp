@@ -1,0 +1,81 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/network/api_client.dart';
+import '../../../orders/data/models/customer_order.dart';
+import '../models/customer_address.dart';
+
+class CustomerAccountRepository {
+  final ApiClient _api;
+  CustomerAccountRepository(this._api);
+
+  Future<List<CustomerAddress>> getAddresses() async {
+    final response = await _api.get('/addresses');
+    final rows = response.data['data'] as List? ?? const [];
+    return rows.map((row) => CustomerAddress.fromJson(
+      Map<String, dynamic>.from(row as Map),
+    )).toList();
+  }
+
+  Future<CustomerAddress> createAddress({
+    required String recipientName,
+    required String phone,
+    required String province,
+    required String city,
+    required String addressLine,
+    String? postalCode,
+  }) async {
+    final response = await _api.post('/addresses', data: {
+      'recipient_name': recipientName,
+      'phone': phone,
+      'province': province,
+      'city': city,
+      'address_line': addressLine,
+      'postal_code': postalCode,
+    });
+    return CustomerAddress.fromJson(
+      Map<String, dynamic>.from(response.data['data'] as Map),
+    );
+  }
+
+  Future<CustomerOrder> checkout({
+    required int addressId,
+    required List<Map<String, int>> items,
+    required String idempotencyKey,
+  }) async {
+    final response = await _api.post(
+      '/checkout',
+      data: {'address_id': addressId, 'items': items},
+      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return CustomerOrder.fromJson(
+      Map<String, dynamic>.from(response.data['data'] as Map),
+    );
+  }
+
+  Future<List<CustomerOrder>> getOrders() async {
+    final response = await _api.get('/orders');
+    final rows = response.data['data'] as List? ?? const [];
+    return rows.map((row) => CustomerOrder.fromJson(
+      Map<String, dynamic>.from(row as Map),
+    )).toList();
+  }
+
+  Future<String> initiatePayment(int orderId, String idempotencyKey) async {
+    final response = await _api.post(
+      '/orders/$orderId/payment',
+      options: Options(
+        headers: {'Idempotency-Key': idempotencyKey},
+        responseType: ResponseType.plain,
+      ),
+    );
+    if (response.data is! String || (response.data as String).isEmpty) {
+      throw const FormatException('پاسخ درگاه پرداخت معتبر نیست.');
+    }
+    return response.data as String;
+  }
+
+  Future<Map<String, dynamic>> getPaymentStatus(int orderId) async {
+    final response = await _api.get('/orders/$orderId/payment-status');
+    return Map<String, dynamic>.from(response.data['data'] as Map);
+  }
+}

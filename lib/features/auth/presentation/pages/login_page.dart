@@ -55,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
         SnackBar(content: Text(state.errorMessage ?? 'خطایی رخ داد.')),
       );
     } else if (state.status == AuthStatus.authenticated) {
-      context.go('/');
+      final next = GoRouterState.of(context).uri.queryParameters['next'];\n      context.go(next ?? '/');
     }
   }
 
