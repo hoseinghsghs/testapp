@@ -11,11 +11,12 @@ import 'features/Cart/presentation/cubit/cart_cubit.dart';
 import 'features/products/data/repositories/product_repository.dart';
 import 'features/products/presentation/cubit/product_cubit.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final apiClient = ApiClient();
   final authCubit = AuthCubit(AuthRepository(apiClient));
   final cartCubit = CartCubit();
+  await cartCubit.restore();
   final productCubit = ProductCubit(ProductRepository(apiClient));
   final appRouter = createAppRouter(authCubit);
 
