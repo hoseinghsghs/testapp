@@ -20,6 +20,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   int? _selectedAddressId;
   bool _submitting = false;
   String? _error;
+  String? _checkoutIdempotencyKey;
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -128,16 +129,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (cart.isEmpty) return;
     setState(() { _submitting = true; _error = null; });
     try {
+      _checkoutIdempotencyKey ??= 'flutter-checkout-${DateTime.now().microsecondsSinceEpoch}';
       final order = await _repository.checkout(
         addressId: _selectedAddressId!,
         items: cart.items.map((item) => {
           'variant_id': item.variant.id,
           'quantity': item.quantity,
         }).toList(),
-        idempotencyKey: 'flutter-checkout-${DateTime.now().microsecondsSinceEpoch}',
+        idempotencyKey: _checkoutIdempotencyKey!,
       );
       if (!mounted) return;
       context.read<CartCubit>().clearCart();
+      _checkoutIdempotencyKey = null;
       context.go('/payment/${order.id}');
     } catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
