@@ -45,6 +45,7 @@ class _ProductPageState extends State<ProductPage> {
   _StockFilter _stockFilter = _StockFilter.all;
   _ProductSort _sort = _ProductSort.latest;
   int? _selectedCategoryId;
+  int? _selectedBrandId;
 
   bool? get _inStockParameter {
     switch (_stockFilter) {
@@ -63,6 +64,7 @@ class _ProductPageState extends State<ProductPage> {
     _scrollController.addListener(_onScroll);
     _fetchProducts();
     context.read<ProductCubit>().fetchCategories();
+    context.read<ProductCubit>().fetchBrands();
   }
 
   @override
@@ -89,6 +91,7 @@ class _ProductPageState extends State<ProductPage> {
           sort: _sort.apiValue,
           inStock: _inStockParameter,
           categoryId: _selectedCategoryId,
+          brandId: _selectedBrandId,
         );
   }
 
@@ -118,6 +121,12 @@ class _ProductPageState extends State<ProductPage> {
     _fetchProducts();
   }
 
+  void _changeBrand(int? brandId) {
+    _searchDebounce?.cancel();
+    setState(() => _selectedBrandId = brandId);
+    _fetchProducts();
+  }
+
   void _clearFilters() {
     _searchDebounce?.cancel();
     _searchController.clear();
@@ -126,6 +135,7 @@ class _ProductPageState extends State<ProductPage> {
       _stockFilter = _StockFilter.all;
       _sort = _ProductSort.latest;
       _selectedCategoryId = null;
+      _selectedBrandId = null;
     });
     _fetchProducts();
   }
@@ -282,6 +292,40 @@ class _ProductPageState extends State<ProductPage> {
                                         ),
                                       ),
                                     ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        if (state.brands.isNotEmpty) ...[
+                          Text(
+                            'برندها',
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _FilterChip(
+                                  label: 'همه برندها',
+                                  selected: _selectedBrandId == null,
+                                  onSelected: () => _changeBrand(null),
+                                ),
+                                ...state.brands.map(
+                                  (brand) => Padding(
+                                    padding:
+                                        const EdgeInsetsDirectional.only(start: 8),
+                                    child: _FilterChip(
+                                      label: brand.name,
+                                      selected: _selectedBrandId == brand.id,
+                                      onSelected: () =>
+                                          _changeBrand(brand.id),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
