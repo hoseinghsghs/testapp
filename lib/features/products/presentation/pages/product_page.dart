@@ -9,6 +9,7 @@ import '../../../Cart/presentation/cubit/cart_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../data/models/product.dart';
+import '../../data/models/product_category.dart';
 import '../cubit/product_cubit.dart';
 import '../cubit/product_state.dart';
 

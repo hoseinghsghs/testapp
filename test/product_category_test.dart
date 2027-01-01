@@ -18,7 +18,6 @@ void main() {
     expect(category.children.first.id, 2);
     expect(category.children.first.slug, 'smartphones');
   });
-}
 
   test('flattens categories at every nesting level', () {
     final categories = [
@@ -43,3 +42,4 @@ void main() {
 
     expect(flattened.map((item) => item.id), [1, 2, 3]);
   });
+}
