@@ -139,6 +139,27 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              if (product.brandName != null || product.categoryName != null) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (product.brandName != null)
+                      Chip(
+                        avatar: const Icon(Icons.verified_outlined, size: 16),
+                        label: Text(product.brandName!),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    if (product.categoryName != null)
+                      Chip(
+                        avatar: const Icon(Icons.category_outlined, size: 16),
+                        label: Text(product.categoryName!),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ],
               if (product.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 10),
                 Text(
