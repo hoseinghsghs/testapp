@@ -57,3 +57,8 @@ php artisan serve --host=0.0.0.0 --port=8000
 flutter analyze
 flutter test
 ```
+
+
+## راه‌اندازی و انتشار
+
+راهنمای اجرای محلی، تنظیم API و ساخت نسخه‌های Android/iOS در [docs/setup-and-release.md](docs/setup-and-release.md) قرار دارد.
