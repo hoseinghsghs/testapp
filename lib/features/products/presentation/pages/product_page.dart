@@ -51,6 +51,13 @@ class _ProductPageState extends State<ProductPage> {
             '٠١٢٣٤٥٦٧٨٩'.indexOf(match[0]!).toString());
   }
 
+  int _lowestPrice(Product product) {
+    if (product.variants.isEmpty) return product.price;
+    return product.variants
+        .map((variant) => variant.price)
+        .reduce((a, b) => a < b ? a : b);
+  }
+
   List<Product> _filteredProducts(List<Product> source) {
     final query = _normalize(_searchQuery);
     final products = source.where((product) {
@@ -75,11 +82,14 @@ class _ProductPageState extends State<ProductPage> {
       case _ProductSort.newest:
         break;
       case _ProductSort.priceLowToHigh:
-        products.sort((a, b) => a.price.compareTo(b.price));
+        products.sort((a, b) => _lowestPrice(a).compareTo(_lowestPrice(b)));
+        break;
       case _ProductSort.priceHighToLow:
-        products.sort((a, b) => b.price.compareTo(a.price));
+        products.sort((a, b) => _lowestPrice(b).compareTo(_lowestPrice(a)));
+        break;
       case _ProductSort.name:
         products.sort((a, b) => a.name.compareTo(b.name));
+        break;
     }
 
     return products;
@@ -257,7 +267,7 @@ class _ProductPageState extends State<ProductPage> {
                               itemBuilder: (context) => const [
                                 PopupMenuItem(
                                   value: _ProductSort.newest,
-                                  child: Text('پیش‌فرض فروشگاه'),
+                                  child: Text('ترتیب فروشگاه'),
                                 ),
                                 PopupMenuItem(
                                   value: _ProductSort.priceLowToHigh,
@@ -395,6 +405,8 @@ class _ProductCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final hasStock = product.stock > 0;
+    final canAddDirectly = product.variants.length == 1 &&
+        product.variants.first.availableQuantity > 0;
     final prices = product.variants.map((variant) => variant.price).toList()
       ..sort();
     final minPrice = prices.isEmpty ? product.price : prices.first;
@@ -494,9 +506,20 @@ class _ProductCard extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
-                  onPressed: hasStock ? onAdd : null,
-                  icon: const Icon(Icons.add_shopping_cart, size: 18),
-                  label: const Text('افزودن'),
+                  onPressed: canAddDirectly ? onAdd : hasStock ? onTap : null,
+                  icon: Icon(
+                    canAddDirectly
+                        ? Icons.add_shopping_cart
+                        : Icons.tune,
+                    size: 18,
+                  ),
+                  label: Text(
+                    !hasStock
+                        ? 'ناموجود'
+                        : canAddDirectly
+                            ? 'افزودن'
+                            : 'انتخاب مدل',
+                  ),
                 ),
               ),
             ],
