@@ -34,6 +34,11 @@ class _OrdersPageState extends State<OrdersPage> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(title: const Text('سفارش‌های من'), actions: [
+        IconButton(
+          tooltip: 'پیگیری مرجوعی‌ها',
+          onPressed: () => context.push('/returns'),
+          icon: const Icon(Icons.assignment_return_outlined),
+        ),
         IconButton(tooltip: 'خروج', onPressed: () => context.read<AuthCubit>().logout(), icon: const Icon(Icons.logout)),
       ]),
       body: FutureBuilder<List<CustomerOrder>>(
