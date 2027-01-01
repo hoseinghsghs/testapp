@@ -116,6 +116,7 @@ class ProductCubit extends Cubit<ProductState> {
         sort: _sort,
         inStock: _inStock,
         categoryId: _categoryId,
+        brandId: _brandId,
       );
 
       if (isClosed || requestId != _requestSequence) return;
